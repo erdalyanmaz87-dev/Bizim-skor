@@ -25,10 +25,15 @@
     return {matches, counts, correct, points, accuracy: matches.length ? correct / matches.length : 0};
   }
 
+  function teamName(name){
+    const key = name.trim().replace(/\s+/g,' ').toLocaleLowerCase('tr-TR');
+    return key === 'erzurumspor' || key === 'erzurumspor fk' ? 'Erzurumspor FK' : name;
+  }
+
   function groupTeams(matches){
     const groups = new Map();
     for(const match of matches){
-      for(const team of new Set([match.home_team, match.away_team])){
+      for(const team of new Set([teamName(match.home_team), teamName(match.away_team)])){
         if(!groups.has(team)) groups.set(team, []);
         groups.get(team).push(match);
       }
@@ -62,7 +67,7 @@
         ).join('')}<tr><th scope="row">Toplam Puan</th><td>${team.points}</td></tr></tbody></table>
         <h4>Maç Geçmişi</h4>
         ${team.matches.map(row => `<div class="history-match">
-          <div class="history-real">${escape(row.home_team)} <b>${row.real_home}–${row.real_away}</b> ${escape(row.away_team)}</div>
+          <div class="history-real">${escape(teamName(row.home_team))} <b>${row.real_home}–${row.real_away}</b> ${escape(teamName(row.away_team))}</div>
           <div class="history-pred">${row.week}. hafta · Tahminin <b>${row.predicted_home}–${row.predicted_away}</b></div>
           <div class="history-pred">${categories[row.category]} · ${row.points} puan</div>
         </div>`).join('')}`;
