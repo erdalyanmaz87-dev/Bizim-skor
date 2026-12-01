@@ -23,7 +23,16 @@ const sample={
  ]
 };
 const dashboard=require('./admin-statistics-dashboard.js');
-const html=dashboard.render(sample);
+const html=dashboard.render({
+ ...sample,
+ prediction_statistics_visitors:{
+  players:[{player_name:'İstatistik Oyuncusu',opened_at:'2026-09-13T08:24:00Z'}]
+ }
+});
+assert.match(html,/Bugün Tahmin İstatistiklerini Açanlar <small>\(1\)/);
+assert.match(html,/data-admin-player="İstatistik Oyuncusu"/);
+assert.match(html,/11:24 · İlk açılış/);
+assert.match(dashboard.render({prediction_statistics_visitors:{players:[]}}),/Bugün Tahmin İstatistiklerini Açanlar <small>\(0\)/);
 assert(html.indexOf('Oyuna Girenler')<html.indexOf('Güncel Hafta Tahmin Yapanlar'),'oyuna girenler ilk isim listesi olmalı');
 assert(html.includes('bs-admin-stats-list compact'),'isim listeleri kompakt olmalı');
 assert(html.includes('data-admin-stats-toggle'),'uzun listelerde tümünü göster düğmesi olmalı');

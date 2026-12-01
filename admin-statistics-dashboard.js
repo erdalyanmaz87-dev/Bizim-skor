@@ -76,6 +76,13 @@
     const rows=status.players||[], done=rows.filter(x=>x.linked), pending=rows.filter(x=>!x.linked);
     return `<section class="bs-admin-stats-group"><h3>📧 E-posta ve Şifre Hazırlığı</h3><p>Tamamlayan: <b>${done.length}</b> · Tamamlamayan: <b>${pending.length}</b></p></section>${list('E-posta Bağlamayan Oyuncular',pending,()=> 'E-posta ve yeni şifre bekleniyor')}${list('E-posta Bağlayan Oyuncular',done,()=> 'Android ve web girişi hazır ✓')}`;
   }
+  function renderPredictionStatisticsVisitors(visits) {
+    const title = 'Bugün Tahmin İstatistiklerini Açanlar';
+    if (!visits) {
+      return `<section class="bs-admin-stats-group"><h3>${title}</h3><p>Liste şu anda alınamıyor.</p></section>`;
+    }
+    return list(title, visits.players || [], (player) => `${trTime(player.opened_at)} · İlk açılış`);
+  }
   function render(data) {
     latestData = data || {};
     const s = data?.summary || {},
@@ -96,7 +103,7 @@
         data?.reminder_later ||
         all.filter((x) => x.reminder_response === 'later');
     const competitionLabel = data?.competition_label || '';
-    return `<div class="bs-admin-stats"><p class="small">${esc(data?.season || '')} ${competitionLabel ? `• ${esc(competitionLabel)}` : ''} ${data?.week ? `• ${Number(data.week)}. Hafta` : ''}</p><div class="bs-admin-stats-grid"><b>Toplam Oyuncu <strong>${num(s.total_players ?? all.length)}</strong></b><b>Bugün Gelen <strong>${num(s.active_today)}</strong></b><b>Yeni Kayıt <strong>${num(s.new_today)}</strong></b><b>Tahmin Yapan <strong>${num(s.completed)}</strong></b><b>Tahmin Yapmayan <strong>${num(s.incomplete)}</strong></b><b>Katılım <strong>${pct(s.participation)}</strong></b><b>Bildirim Açık <strong>${num(s.notifications_enabled)}</strong></b><b>24s Evet <strong>${num(s.reminder_yes)}</strong></b><b>24s Daha Sonra <strong>${num(s.reminder_later)}</strong></b><b>Uyarı Sonrası Tamamlayan <strong>${num(s.reminder_converted)}</strong></b></div>${renderEmailUpgrade(data?.email_upgrade)}${renderSkorbotUsage(data?.skorbot_animation_usage)}${list('Oyuna Girenler', today, (x) => `${trTime(x.today_first)}–${trTime(x.today_last)} · ${Number(x.today_launch_count || 0)} giriş`)}${renderDomainUsage(data?.domain_launch_usage)}${list('Güncel Hafta Tahmin Yapanlar', completed, (x) => `${Number(x.saved_count || 0)}/${Number(x.fixture_count || 0)} maç · Tamamladı`)}${list('Güncel Hafta Tahmin Yapmayanlar', incomplete, (x) => `${Number(x.saved_count || 0)}/${Number(x.fixture_count || 0)} maç`)}${list('Bildirimleri Açanlar', notifications, (x) => 'Bildirim açık')}${list('24 Saat Uyarısı · Evet', reminderYes, (x) => (x.reminder_completed ? 'Sonradan tamamladı ✓' : 'Henüz tamamlamadı'))}${list('24 Saat Uyarısı · Daha Sonra', reminderLater, (x) => (x.reminder_completed ? 'Sonradan tamamladı ✓' : 'Henüz tamamlamadı'))}</div>`;
+    return `<div class="bs-admin-stats"><p class="small">${esc(data?.season || '')} ${competitionLabel ? `• ${esc(competitionLabel)}` : ''} ${data?.week ? `• ${Number(data.week)}. Hafta` : ''}</p><div class="bs-admin-stats-grid"><b>Toplam Oyuncu <strong>${num(s.total_players ?? all.length)}</strong></b><b>Bugün Gelen <strong>${num(s.active_today)}</strong></b><b>Yeni Kayıt <strong>${num(s.new_today)}</strong></b><b>Tahmin Yapan <strong>${num(s.completed)}</strong></b><b>Tahmin Yapmayan <strong>${num(s.incomplete)}</strong></b><b>Katılım <strong>${pct(s.participation)}</strong></b><b>Bildirim Açık <strong>${num(s.notifications_enabled)}</strong></b><b>24s Evet <strong>${num(s.reminder_yes)}</strong></b><b>24s Daha Sonra <strong>${num(s.reminder_later)}</strong></b><b>Uyarı Sonrası Tamamlayan <strong>${num(s.reminder_converted)}</strong></b></div>${renderEmailUpgrade(data?.email_upgrade)}${renderSkorbotUsage(data?.skorbot_animation_usage)}${list('Oyuna Girenler', today, (x) => `${trTime(x.today_first)}–${trTime(x.today_last)} · ${Number(x.today_launch_count || 0)} giriş`)}<div data-admin-prediction-statistics-visitors>${renderPredictionStatisticsVisitors(data?.prediction_statistics_visitors)}</div>${renderDomainUsage(data?.domain_launch_usage)}${list('Güncel Hafta Tahmin Yapanlar', completed, (x) => `${Number(x.saved_count || 0)}/${Number(x.fixture_count || 0)} maç · Tamamladı`)}${list('Güncel Hafta Tahmin Yapmayanlar', incomplete, (x) => `${Number(x.saved_count || 0)}/${Number(x.fixture_count || 0)} maç`)}${list('Bildirimleri Açanlar', notifications, (x) => 'Bildirim açık')}${list('24 Saat Uyarısı · Evet', reminderYes, (x) => (x.reminder_completed ? 'Sonradan tamamladı ✓' : 'Henüz tamamlamadı'))}${list('24 Saat Uyarısı · Daha Sonra', reminderLater, (x) => (x.reminder_completed ? 'Sonradan tamamladı ✓' : 'Henüz tamamlamadı'))}</div>`;
   }
   const rank = (v) => (Number(v) > 0 ? `${Number(v)}.` : 'Katılmadı');
   const points = (v) => {
@@ -290,9 +297,18 @@
     catch(e) { console.warn('SkorBot statistics not available',e); }
     try { stats.domain_launch_usage=await rpc('get_admin_domain_launch_stats',{p_token:token()}); }
     catch(e) { console.warn('Domain statistics not available',e); }
+    stats.prediction_statistics_visitors = await loadPredictionStatisticsVisitors(token());
     try { stats.email_upgrade=await rpc('get_admin_email_upgrade_status',{p_token:token()}); }
     catch(e) { console.warn('Email account statistics not available'); }
     return stats;
+  }
+  async function loadPredictionStatisticsVisitors(session) {
+    try {
+      return await rpc('get_admin_prediction_statistics_visitors', {p_token: session});
+    } catch (error) {
+      console.warn('Prediction statistics visitors not available', error);
+      return null;
+    }
   }
   function nav() {
     return root?.BizimSkorScreenNavigationRuntime;
@@ -346,6 +362,23 @@
     modal.innerHTML =
       '<section><header><button type="button" data-admin-stats-close>← Geri</button><h2>Yönetici İstatistikleri</h2><span></span></header><main data-admin-stats-body></main></section>';
     doc.body.appendChild(modal);
+    let visitorsRefreshing = false;
+    root.setInterval?.(async () => {
+      const host = modal.querySelector('[data-admin-prediction-statistics-visitors]');
+      const expires = Date.parse(latestData.prediction_statistics_visitors?.day_ends_at);
+      if (!host || modal.classList.contains('hide') || doc.hidden || visitorsRefreshing || Date.now() < expires) return;
+      const session = token();
+      visitorsRefreshing = true;
+      host.innerHTML = renderPredictionStatisticsVisitors(null);
+      try {
+        const visits = await loadPredictionStatisticsVisitors(session);
+        if (session !== token() || !modal.contains(host)) return;
+        latestData.prediction_statistics_visitors = visits;
+        host.innerHTML = renderPredictionStatisticsVisitors(visits);
+      } finally {
+        visitorsRefreshing = false;
+      }
+    }, 30_000);
     const playerModal = doc.createElement('div');
     playerModal.id = 'adminPlayerCard';
     playerModal.className = 'bs-admin-player-modal hide';
