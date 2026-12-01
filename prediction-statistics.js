@@ -25,9 +25,21 @@
     return {matches, counts, correct, points, accuracy: matches.length ? correct / matches.length : 0};
   }
 
+  const teamAliases = new Map([
+    ['erzurumspor', 'Erzurumspor FK'],
+    ['erzurumspor fk', 'Erzurumspor FK'],
+    ['amedspor', 'Amed SK'],
+    ['amed sk', 'Amed SK'],
+    ['amed sfk', 'Amed SK'],
+    ['c rizespor', 'Çaykur Rizespor'],
+    ['caykur rizespor', 'Çaykur Rizespor'],
+    ['rizespor', 'Çaykur Rizespor']
+  ]);
+
   function teamName(name){
-    const key = name.trim().replace(/\s+/g,' ').toLocaleLowerCase('tr-TR');
-    return key === 'erzurumspor' || key === 'erzurumspor fk' ? 'Erzurumspor FK' : name;
+    const key = name.toLocaleLowerCase('tr-TR').normalize('NFD')
+      .replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[.\s]+/g,' ').trim();
+    return teamAliases.get(key) ?? name;
   }
 
   function groupTeams(matches){
