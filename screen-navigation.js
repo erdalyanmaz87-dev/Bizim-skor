@@ -12,6 +12,7 @@ const SCREEN_REGISTRY=Object.freeze({
   footballCenter:{title:'Futbol Merkezi'},
   friendLeagues:{title:'Arkadaş Liglerim'},
   history:{title:'Tahmin Geçmişim'},
+  predictionStats:{title:'Tahmin İstatistiklerim'},
   rules:{title:'Kurallar'},
   chat:{title:'Sohbet'},
   championsPred:{title:'Şampiyonlar Ligi Tahminleri'},

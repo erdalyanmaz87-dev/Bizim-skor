@@ -21,7 +21,8 @@
       ['chat','💬','Sohbet']
     ]},
     {key:'account',title:'Hesabım',items:[
-      ['history','📝','Tahmin Geçmişim']
+      ['history','📝','Tahmin Geçmişim'],
+      ['predictionStats','📊','Tahmin İstatistiklerim']
     ]},
     {key:'info',title:'Bilgi',items:[
       ['rules','📜','Kurallar']

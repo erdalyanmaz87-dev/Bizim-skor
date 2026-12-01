@@ -6,7 +6,7 @@
   if(common)module.exports=api;
   else{root.BizimSkorScreenNavigationApp=api;api.autoMount?.()}
 })(typeof globalThis!=='undefined'?globalThis:this,function(nav,ui,root){
-  const PRIMARY_IDS=new Set(['pred','arena','championsRanking','nationsRanking','general','weeklyRankings','resultsWeek','footballCenter','friendLeagues','history','rules','chat','championsPred','nationsPred']);
+  const PRIMARY_IDS=new Set(['pred','arena','championsRanking','nationsRanking','general','weeklyRankings','resultsWeek','footballCenter','friendLeagues','history','predictionStats','rules','chat','championsPred','nationsPred']);
   const GUARDED_IDS=new Set(['pred','championsPred','nationsPred']);
   function normalizeTargetId(id){return nav?.canonicalScreenId?.(id)||String(id||'')}
   function shouldNavigateTab(id){const key=normalizeTargetId(id);return key!=='home'&&PRIMARY_IDS.has(key)}
