@@ -89,17 +89,37 @@
         : sort === 'points' ? team.points + ' puan' : team.counts[sort] + ' maç';
       output.innerHTML = `
         <p>${matches.length} tahmin · ${summary.correct} doğru sonuç · <b>${percent(summary)} isabet</b> · ${summary.counts[10]} tam skor</p>
-        <label>Takımları sırala <select class="history-select">${sortLabels.map(([key,label]) =>
-          `<option value="${key}"${key === sort ? ' selected' : ''}>${label}</option>`
-        ).join('')}</select></label>
+        <span id="prediction-stat-sort-label">Takımları sırala</span>
+        <details class="bs-prediction-stat-sort">
+          <summary aria-labelledby="prediction-stat-sort-label prediction-stat-sort-value">
+            <span id="prediction-stat-sort-value">${sortLabels.find(([key]) => key === sort)[1]}</span>
+          </summary>
+          <div role="group" aria-labelledby="prediction-stat-sort-label">${sortLabels.map(([key,label]) =>
+            `<button type="button" data-stat-sort="${key}" aria-pressed="${key === sort}">${label}</button>`
+          ).join('')}</div>
+        </details>
         <div class="bs-prediction-stat-teams">${teams.map((team,index) => `
           <button type="button" data-team-index="${index}">
             <span>${index + 1}. ${escape(team.name)}<small>${team.correct} / ${team.matches.length} doğru sonuç</small></span>
             <strong>${value(team)}</strong>
           </button>`).join('')}</div>`;
-      const select = output.querySelector('select');
-      select.onchange = () => { sort = select.value; renderRanking(true); };
-      if(focusSort) select.focus();
+      const picker = output.querySelector('details');
+      const trigger = picker.querySelector('summary');
+      picker.querySelectorAll('[data-stat-sort]').forEach(button => {
+        button.onclick = () => {
+          sort = button.dataset.statSort;
+          picker.open = false;
+          renderRanking(true);
+        };
+      });
+      picker.onkeydown = event => {
+        if(event.key === 'Escape' && picker.open){
+          picker.open = false;
+          trigger.focus();
+          event.stopPropagation();
+        }
+      };
+      if(focusSort) trigger.focus();
       output.querySelectorAll('[data-team-index]').forEach((button,index) => {
         button.onclick = () => renderTeam(teams[index],index);
       });

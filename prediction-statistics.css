@@ -11,3 +11,12 @@
 [data-stat-output]{margin-top:14px}
 [data-stat-output] th[scope="row"]{text-align:left;white-space:normal}
 [data-stat-output] td{text-align:right}
+.bs-prediction-stat-sort{margin:6px 0 8px}
+.bs-prediction-stat-sort summary,.bs-prediction-stat-sort button{
+  padding:12px;color:inherit;background:transparent;font-size:.9375rem;text-align:left
+}
+.bs-prediction-stat-sort summary{
+  display:list-item;min-height:20px;cursor:pointer;border:1px solid currentColor;border-radius:12px;font-weight:700
+}
+.bs-prediction-stat-sort [role="group"]{display:grid;gap:4px;padding:4px 0}
+.bs-prediction-stat-sort button[aria-pressed="true"]{background:#1d4ed8;color:#fff}
