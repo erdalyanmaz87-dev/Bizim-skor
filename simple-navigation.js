@@ -32,14 +32,14 @@
 
   function canonicalTab(name){return name==='live'?'weeklyRankings':String(name||'')}
   function preferredTabNames(name){return canonicalTab(name)==='weeklyRankings'?['weeklyRankings','live']:[canonicalTab(name)]}
-  function bottomTargetForTab(name){const tab=canonicalTab(name);return tab==='home'||tab==='pred'?tab:'menu'}
+  function bottomTargetForTab(name){const tab=canonicalTab(name);return tab==='home'||tab==='pred'||tab==='predictionStats'?tab:'menu'}
   function predictionProgress(completed){const rows=completed||[],total=rows.length,complete=rows.filter(Boolean).length;return{complete,total,percent:total?Math.round(complete*100/total):0}}
   function groupedItems(availableNames){
     const available=new Set((availableNames||[]).map(canonicalTab));
     return GROUPS.map(group=>({key:group.key,title:group.title,items:group.items.filter(([tab])=>available.has(tab)).map(([tab,icon,label])=>({tab,icon,label}))})).filter(group=>group.items.length);
   }
   function bottomMarkup(active='home',progress={complete:0,total:0,percent:0}){
-    const items=[['home','⌂','Ana Sayfa'],['pred','✎','Tahmin Yap'],['predictionStatus','','Tahmin Durumu'],['menu','☰','Menü']];
+    const items=[['home','⌂','Ana Sayfa'],['pred','✎','Tahmin Yap'],['predictionStatus','','Tahmin Durumu'],['predictionStats','📊','İstatistikler'],['menu','☰','Menü']];
     return `<nav id="bsSimpleBottomNav" class="bs-simple-bottom" aria-label="Ana menü">${items.map(([key,icon,label])=>`<button type="button" data-simple-nav="${key}"${active===key?' aria-current="page"':''} aria-label="${label}">${key==='predictionStatus'?`<span class="bs-simple-progress" style="--bs-progress:${progress.percent}%" aria-hidden="true"><b>%${progress.percent}</b></span>`:`<span class="bs-simple-bottom-icon" aria-hidden="true">${icon}</span>`}<span>${label}</span>${key==='menu'?'<i class="bs-simple-unread" aria-hidden="true"></i>':''}</button>`).join('')}</nav>`;
   }
   function accountRows(account){
@@ -72,8 +72,8 @@
     body.bs-simple-nav-ready #bsWeeklyResultTrigger{display:none!important}
     .bs-theme-header-host{display:flex!important;align-items:center!important;margin:0 4px 0 0!important;min-width:0!important}
     .bs-theme-header-host .bs-theme-toggle{transform:scale(.84);transform-origin:right center;margin:0!important}
-    .bs-simple-bottom{position:fixed;z-index:9990;left:50%;bottom:0;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,1fr);width:min(760px,100%);padding:7px max(8px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;border:1px solid #e2e8f0;border-bottom:0;border-radius:20px 20px 0 0;background:rgba(255,255,255,.97);box-shadow:0 -8px 26px rgba(15,23,42,.12);backdrop-filter:blur(14px)}
-    .bs-simple-bottom button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:4px;border:0;border-radius:13px;background:transparent;color:#64748b;font:800 11px/1.1 system-ui,-apple-system,sans-serif}
+    .bs-simple-bottom{position:fixed;z-index:9990;left:50%;bottom:0;transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(760px,100%);padding:7px max(8px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;border:1px solid #e2e8f0;border-bottom:0;border-radius:20px 20px 0 0;background:rgba(255,255,255,.97);box-shadow:0 -8px 26px rgba(15,23,42,.12);backdrop-filter:blur(14px)}
+    .bs-simple-bottom button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:4px 2px;border:0;border-radius:13px;background:transparent;color:#64748b;font:800 11px/1.1 system-ui,-apple-system,sans-serif}
     .bs-simple-bottom button[aria-current="page"]{background:#eff6ff;color:#1d4ed8}
     .bs-simple-bottom-icon{font-size:23px;font-weight:900;line-height:1}
     .bs-simple-progress{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:conic-gradient(#16a34a var(--bs-progress),#dbe4ee 0);position:relative}.bs-simple-progress:before{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}.bs-simple-progress b{position:relative;font-size:8px;color:#166534}
@@ -99,6 +99,7 @@
     html[data-theme="dark"] .bs-simple-panel{background:#020617;color:#e5e7eb}html[data-theme="dark"] .bs-simple-panel>header{background:#111827;border-color:#334155}html[data-theme="dark"] .bs-simple-close{background:#1e293b;color:#f8fafc;border-color:#475569}html[data-theme="dark"] .bs-simple-group{border-color:#334155}html[data-theme="dark"] .bs-simple-group h3{color:#94a3b8}html[data-theme="dark"] .bs-simple-row{color:#e5e7eb}html[data-theme="dark"] .bs-simple-row:hover,html[data-theme="dark"] .bs-simple-row:focus-visible{background:#172033}html[data-theme="dark"] .bs-simple-unread{box-shadow:0 0 0 2px #0f172a}
     html[data-theme="dark"] .bs-simple-progress{background:conic-gradient(#22c55e var(--bs-progress),#334155 0)}html[data-theme="dark"] .bs-simple-progress:before{background:#0f172a}html[data-theme="dark"] .bs-simple-progress b{color:#86efac}html[data-theme="dark"] .bs-simple-feature-panel{background:#020617;color:#e5e7eb}html[data-theme="dark"] .bs-simple-feature-panel>header{background:#111827;border-color:#334155}html[data-theme="dark"] .bs-simple-feature-summary{background:#052e16;color:#bbf7d0}html[data-theme="dark"] .bs-simple-champion-row{background:#422006;color:#fde68a}
     @media(max-width:430px){.bs-theme-header-host .bs-theme-toggle{transform:scale(.72)}}
+    @media(max-width:360px){.bs-simple-bottom button{font-size:10px}}
     @media(min-width:761px){.bs-simple-bottom{bottom:12px;border-bottom:1px solid #e2e8f0;border-radius:20px}.bs-simple-panel{width:390px}}
     @media(prefers-reduced-motion:reduce){.bs-simple-backdrop,.bs-simple-panel{transition:none}}
   </style>`}
@@ -139,7 +140,7 @@
   }
   function handleFeatureKeydown(doc,event){const layer=doc.getElementById('bsSimpleFeatureLayer');if(layer?.classList.contains('is-open')&&event.key==='Escape'){event.preventDefault();closeFeature(doc)}}
   function closeTransientLayers(doc){closeDrawer(doc);closeFeature(doc);root.BizimSkorPredictionBottomSheet?.close?.();doc.querySelectorAll('.bs-pred-sheet-layer.open').forEach(layer=>layer.classList.remove('open'));doc.body.style.overflow='';doc.body.classList.remove('bs-simple-menu-open')}
-  function bindBottom(doc){doc.querySelectorAll('[data-simple-nav]').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.simpleNav;closeTransientLayers(doc);if(key==='home'||key==='pred'){findOriginalTab(doc,key)?.click();setBottomActive(doc,key);return}if(key==='predictionStatus'){openFeature(doc,key);return}openDrawer(doc,'menu')}))}
+  function bindBottom(doc){doc.querySelectorAll('[data-simple-nav]').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.simpleNav;closeTransientLayers(doc);if(key==='home'||key==='pred'||key==='predictionStats'){findOriginalTab(doc,key)?.click();setBottomActive(doc,key);return}if(key==='predictionStatus'){openFeature(doc,key);return}openDrawer(doc,'menu')}))}
   function mount(doc=typeof document!=='undefined'?document:null){
     if(!doc||doc.getElementById('bsSimpleBottomNav'))return false;
     if(!doc.getElementById('bsSimpleNavigationStyles'))doc.head.insertAdjacentHTML('beforeend',styleMarkup());
