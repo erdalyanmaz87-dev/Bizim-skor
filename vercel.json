@@ -89,6 +89,16 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/web-version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
-  ]
+  ],
+  "buildCommand": "node -e \"require('fs').writeFileSync('web-version.json',JSON.stringify({version:process.env.VERCEL_GIT_COMMIT_SHA||process.env.VERCEL_DEPLOYMENT_ID||String(Date.now())}))\""
 }
