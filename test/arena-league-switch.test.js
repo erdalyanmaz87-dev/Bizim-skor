@@ -29,3 +29,14 @@ test('every completed Arena league switch reapplies badges and logos to the new 
     }
   }finally{globalThis.BizimSkorArenaSeason1Rules=previousRules;globalThis.BizimSkorSupportedTeamRankingLogos=previousLogos}
 });
+
+test('Arena lists the five league names in tier order',()=>{
+  const html=leagues.renderOtherLeagueChips();
+  assert.deepEqual([...html.matchAll(/data-league-code="([^"]+)">[^<]+<span>([^<]+)<\/span>/g)].map(([,code,name])=>[code,name]),[
+    ['champions','Arena Süper Lig'],
+    ['elite','Arena 1. Lig'],
+    ['gold','Arena 2. Lig'],
+    ['silver','Arena 3. Lig'],
+    ['bronze','Arena 4. Lig'],
+  ]);
+});

@@ -3,11 +3,11 @@
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.BizimSkorLeagues=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(root){
-  const LABELS={champions:'Şampiyonlar',elite:'Elit Lig',gold:'Altın Lig',silver:'Gümüş Lig',bronze:'Bronz Lig'};
+  const LABELS={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig'};
   const ICONS={champions:'👑',elite:'💎',gold:'🥇',silver:'🥈',bronze:'🥉'};
 
   function esc(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
-  function label(code){return LABELS[code]||'Bronz Lig'}
+  function label(code){return LABELS[code]||'Arena 4. Lig'}
   function seasonText(summary={}){const number=Number(summary.period_no);if(!number)return '';const end=Date.parse(summary.ends_at);const date=Number.isFinite(end)?new Date(end-1).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}):'';return `${number}. Sezon${date?' • Bitiş: '+date:''}`}
   function renderArenaPending(){return '<div class="league-empty league-pending"><b>🏆 Arena dönemi hazırlanıyor.</b><br>Geçici başlangıç sıralaması henüz oluşturulamıyor.</div>'}
   function slot(size,rate){const n=Number(size)||0;return n>0?Math.max(1,Math.round(n*rate)):0}
@@ -77,7 +77,7 @@
     return `<div class="league-table-wrap">${info?`<div class="league-movement-info">${esc(info)}</div>`:''}<div class="league-table-head"><span>#</span><span>Oyuncu</span><span>Perf.</span><span>Tur</span></div>${rows.map(row=>`<div class="${rowClass(row,size,targets)}" data-arena-zone="${zoneFor(row,size,targets)}"><span class="league-rank">${esc(row.league_rank)}</span><span class="league-player" data-player-name="${esc(row.player_name)}">${row.is_me?'<b>Sen • </b>':''}${esc(row.player_name)}</span><span class="league-performance">${esc(row.performance_score??'—')}</span><span class="league-rounds">${esc(row.valid_round_count??0)}</span></div>`).join('')}<div class="league-table-foot">${ICONS[code]||'🥉'} ${esc(label(code))}</div></div>`;
   }
 
-  function renderLeagueRules(){return `<div class="league-rules"><h3>ⓘ Lig Kuralları</h3><p>Bir Arena dönemi <b>4 Süper Lig haftası</b> sürer: 5, 6, 7 ve 8. hafta.</p><p>Bu tarihler arasında oynanan Uluslar Ligi ve Şampiyonlar Ligi puanları da ortalama Arena puanına eklenir; ancak tur sayısını artırmaz.</p><p>Yükselme veya ligde kalma hakkı için dönem içinde <b>en az 2 haftaya</b> eksiksiz Süper Lig tahminiyle katılmak gerekir.</p><p>2 hafta şartını tamamlamayan oyuncu dönem sonunda <b>bir alt lige düşer</b>. Bronz Lig oyuncusu Bronz Lig’de kalır.</p><p>Yeni oyuncular Bronz Lig’den başlar.</p><p>Yükselme ve düşme kontenjanları dönem başında belirlenir ve dönem boyunca değişmez.</p><p>Katılmadığın hafta ortalamaya 0 yazmaz; minimum 2 hafta şartı ayrıca uygulanır.</p></div>`}
+  function renderLeagueRules(){return `<div class="league-rules"><h3>ⓘ Lig Kuralları</h3><p>Bir Arena dönemi <b>4 Süper Lig haftası</b> sürer: 5, 6, 7 ve 8. hafta.</p><p>Bu tarihler arasında oynanan Uluslar Ligi ve Şampiyonlar Ligi puanları da ortalama Arena puanına eklenir; ancak tur sayısını artırmaz.</p><p>Yükselme veya ligde kalma hakkı için dönem içinde <b>en az 2 haftaya</b> eksiksiz Süper Lig tahminiyle katılmak gerekir.</p><p>2 hafta şartını tamamlamayan oyuncu dönem sonunda <b>bir alt lige düşer</b>. Arena 4. Lig oyuncusu Arena 4. Lig’de kalır.</p><p>Yeni oyuncular Arena 4. Lig’den başlar.</p><p>Yükselme ve düşme kontenjanları dönem başında belirlenir ve dönem boyunca değişmez.</p><p>Katılmadığın hafta ortalamaya 0 yazmaz; minimum 2 hafta şartı ayrıca uygulanır.</p></div>`}
   function renderOtherLeagueChips(counts={},currentLeague){return `<div class="league-other"><div class="league-other-title">Diğer Ligler</div><div class="league-chips">${Object.keys(LABELS).map(code=>`<button type="button" class="league-chip${code===currentLeague?' league-chip-active':''}" data-league-code="${code}">${ICONS[code]} <span>${esc(LABELS[code])}</span><small>${Number(counts[code])||0}</small></button>`).join('')}</div></div>`}
   function renderLeagueShell(summary={},rows=[],counts={}){
     const code=summary.league_code||'bronze',ownCode=summary.own_league_code||code,showEligibilityNote=!summary.is_eligible&&code===ownCode&&summary.final_super_round_started;

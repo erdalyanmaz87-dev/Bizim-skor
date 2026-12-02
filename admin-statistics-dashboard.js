@@ -22,11 +22,11 @@
   const pct = (v) =>
     v === null || v === undefined ? '—' : `%${Number(v || 0)}`;
   const arenaLabels = {
-    champions: 'Şampiyonlar',
-    elite: 'Elit Lig',
-    gold: 'Altın Lig',
-    silver: 'Gümüş Lig',
-    bronze: 'Bronz Lig',
+    champions: 'Arena Süper Lig',
+    elite: 'Arena 1. Lig',
+    gold: 'Arena 2. Lig',
+    silver: 'Arena 3. Lig',
+    bronze: 'Arena 4. Lig',
   };
   let latestData = {};
   function token() {

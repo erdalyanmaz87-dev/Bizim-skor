@@ -1,9 +1,9 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else{root.BizimSkorArenaPlayerCard=api;api.mount();}})(typeof globalThis!=='undefined'?globalThis:this,function(root){
-const LABELS={champions:'Şampiyonlar',elite:'Elit Lig',gold:'Altın Lig',silver:'Gümüş Lig',bronze:'Bronz Lig'};
+const LABELS={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig'};
 const ICONS={champions:'👑',elite:'💎',gold:'🥇',silver:'🥈',bronze:'🥉'};
 function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
 function fmt(v){return v==null||v===''?'—':Number(v).toFixed(2)}
-function leagueLabel(code){return LABELS[code]||'Bronz Lig'}
+function leagueLabel(code){return LABELS[code]||'Arena 4. Lig'}
 function statusText(data={}){if(!data.is_eligible){const n=Math.max(1,Number(data.rounds_needed)||2-Math.min(2,Number(data.valid_round_count)||0));return 'Sezon devam ediyor'}if(data.promotion_status==='promotion')return'🟢 Yükselme hattında';if(data.promotion_status==='relegation')return'🔴 Düşme hattında';if(data.promotion_status==='championship')return'🏆 Liderlik koltuğunda';return'🟡 Güvenli bölgede'}
 function previewStatusText(data={}){const n=Math.max(0,Number(data.rounds_needed)||2-Math.min(2,Number(data.valid_round_count)||0));return n===0?'✅ 2 başlangıç haftası tamamlandı':`⚠️ ${n} başlangıç haftası eksik`}
 function roundLabel(row={}){const week=String(row.round_key||'').split(':').pop();if(row.competition==='super_lig')return `Süper Lig ${esc(week)}. Hafta`;if(row.competition==='champions_league')return `Şampiyonlar Ligi ${esc(week)}. Hafta`;if(row.competition==='nations_league')return `Uluslar Ligi ${esc(week)}. Hafta`;return esc(row.round_key||'Tahmin turu')}
