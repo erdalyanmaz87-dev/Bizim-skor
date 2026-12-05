@@ -1,16 +1,86 @@
 .bs-match-challenge {
-  width: min(30rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 1.75rem));
   max-height: 85vh;
+  max-height: 85dvh;
+  margin: auto;
   padding: 1rem;
+  overflow: auto;
   border: 1px solid #475569;
   border-radius: 1rem;
   background: #0f172a;
   color: #f8fafc;
+  text-align: center;
 }
 .bs-match-challenge::backdrop { background: rgb(2 6 23 / 65%); }
-.bs-match-challenge h2 { margin: 0 0 .75rem; }
-.bs-match-challenge section { border-top: 1px solid #475569; padding-block: .75rem; }
-.bs-match-challenge a { color: #86efac; }
-.bs-challenge-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.bs-challenge-results span { display: block; }
-.bs-challenge-trigger { display: block; margin: .3rem 0 .7rem auto; }
+.bs-match-challenge h2 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0;
+  padding-inline: 3rem;
+  font-size: clamp(1rem, 4.4vw, 1.3rem);
+  line-height: 1.25;
+}
+.bs-match-challenge > button {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #475569;
+  border-radius: 50%;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 0;
+}
+.bs-match-challenge > button::before { content: '×'; content: '×' / ''; font: 1.5rem/1 system-ui, sans-serif; }
+.bs-match-challenge h3 { margin: .75rem 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.bs-match-challenge section { border-top: 1px solid #334155; padding-block: .75rem; }
+.bs-match-challenge section:last-child { padding-block-end: 0; }
+.bs-match-challenge h4 { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.bs-match-challenge p { margin-block: .65rem; }
+.bs-match-challenge a,
+.bs-match-challenge section button,
+.bs-match-challenge > div > button {
+  box-sizing: border-box;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  max-width: 100%;
+  margin: .2rem auto;
+  padding: .55rem 1rem;
+  border: 1px solid #4ade80;
+  border-radius: .75rem;
+  background: #14532d;
+  color: #f0fdf4;
+  text-decoration: none;
+  font-weight: 700;
+}
+.bs-match-challenge :focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.bs-challenge-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+.bs-challenge-results > div {
+  padding: .7rem .35rem;
+  border: 1px solid #334155;
+  border-radius: .75rem;
+  background: #1e293b;
+  overflow-wrap: anywhere;
+}
+.bs-challenge-results span { display: block; margin-top: .25rem; }
+button.bs-challenge-trigger {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: .4rem auto .75rem;
+  text-align: center;
+}
