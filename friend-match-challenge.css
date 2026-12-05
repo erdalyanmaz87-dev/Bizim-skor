@@ -1,0 +1,16 @@
+.bs-match-challenge {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: 85vh;
+  padding: 1rem;
+  border: 1px solid #475569;
+  border-radius: 1rem;
+  background: #0f172a;
+  color: #f8fafc;
+}
+.bs-match-challenge::backdrop { background: rgb(2 6 23 / 65%); }
+.bs-match-challenge h2 { margin: 0 0 .75rem; }
+.bs-match-challenge section { border-top: 1px solid #475569; padding-block: .75rem; }
+.bs-match-challenge a { color: #86efac; }
+.bs-challenge-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.bs-challenge-results span { display: block; }
+.bs-challenge-trigger { display: block; margin: .3rem 0 .7rem auto; }
