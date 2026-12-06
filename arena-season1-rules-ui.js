@@ -17,7 +17,7 @@
     const lastPromotionRank=Math.max(0,...promotionRanks);
     doc.querySelectorAll('.league-table-wrap .league-row').forEach(row=>{
       const record=byName.get(norm(rowPlayerName(row)));
-      if(!record)return;
+      if(!record||row.closest?.('[data-arena-rank-relegation]'))return;
       const forced=record.promotion_status==='forced_relegation'||zeroRoundRelegation(record,periodNo);
       row.classList.toggle('league-forced-relegation',forced);
       if(forced)row.classList.add('league-relegation-zone');
