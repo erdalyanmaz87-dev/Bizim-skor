@@ -2,7 +2,7 @@
 const overviewApi=typeof module==='object'&&module.exports?require('./cup-overview'):root.BizimSkorCupOverview;
 let overviewMode=true,stopResultUpdates=null;
 const overview=s=>overviewApi?.render(s)||'';
-const weeklyRank=rank=>overviewApi?.playerRank(rank)||'';
+const weeklyRank=rank=>overviewApi?.playerRank?.(rank)||'';
 const overviewScale=(width,value)=>overviewApi.scale(width,value);
 const labels=['Son 64','Son 32','Son 16','Çeyrek final','Yarı final','Final'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
