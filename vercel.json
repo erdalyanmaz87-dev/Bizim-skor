@@ -98,8 +98,30 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/android-web/manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/android-web/:artifact*.bin",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        }
+      ]
     }
   ],
-  "buildCommand": "node -e \"require('fs').writeFileSync('web-version.json',JSON.stringify({version:process.env.VERCEL_GIT_COMMIT_SHA||process.env.VERCEL_DEPLOYMENT_ID||String(Date.now())}))\"",
-  "outputDirectory": "."
+  "buildCommand": "npm ci --prefix mobile --no-audit --no-fund && npm --prefix mobile test && node mobile/scripts/publish-web.mjs",
+  "outputDirectory": "web-output"
 }
