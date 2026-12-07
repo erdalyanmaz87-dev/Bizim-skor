@@ -88,9 +88,80 @@
     }
   }
 
+  function drawHistory(pairs) {
+    heading.textContent = 'Meydan Okumalarım';
+    content.replaceChildren();
+    if (!pairs.length) content.append(make('p', 'Henüz kabul edilmiş bir meydan okuman yok.'));
+    for (const pair of pairs) {
+      const row = make('section', '');
+      row.append(action(pair.rival + ' · ' + pair.my_wins + '–' + pair.rival_wins, () => drawPair(pair, pairs)));
+      content.append(row);
+    }
+  }
+
+  function drawPair(pair, pairs) {
+    heading.textContent = pair.rival;
+    content.replaceChildren(action('Rakiplere Dön', () => drawHistory(pairs)));
+    const total = make('section', '');
+    const score = make('div', '');
+    score.className = 'bs-challenge-results';
+    const myName = localStorage.getItem('bizimSkorName') || 'Sen';
+    for (const [name, wins] of [[myName, pair.my_wins], [pair.rival, pair.rival_wins]]) {
+      const side = make('div', '');
+      side.append(make('strong', name), make('span', wins + ' galibiyet'));
+      score.append(side);
+    }
+    total.append(score, make('p', 'Son 10 meydan okuma'));
+    content.append(total);
+    const date = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeZone: 'Europe/Istanbul' });
+    for (const match of pair.matches) {
+      const row = make('section', '');
+      row.append(make('h4', match.match));
+      if (match.kickoff) row.append(make('small', date.format(new Date(match.kickoff))));
+      if (match.home_score == null) {
+        row.append(make('p', 'Maç sonucu bekleniyor.'));
+      } else {
+        row.append(make('p', 'Maç sonucu ' + match.home_score + '–' + match.away_score));
+        const points = make('div', '');
+        points.className = 'bs-challenge-results';
+        for (const [name, value] of [[myName, match.my_points], [pair.rival, match.rival_points]]) {
+          const side = make('div', '');
+          side.append(make('strong', name), make('span', value == null ? 'Tahmin kaydı yok' : value + ' puan'));
+          points.append(side);
+        }
+        const { my_points: a, rival_points: b } = match;
+        const outcome = a == null || b == null ? 'Galibiyet yazılmadı' :
+          a === b ? 'Berabere · Galibiyet yazılmadı' : (a > b ? myName : pair.rival) + ' kazandı';
+        row.append(points, make('p', outcome));
+      }
+      content.append(row);
+    }
+  }
+
+  async function openHistory() {
+    const current = ++revision;
+    const session = token();
+    heading.textContent = 'Meydan Okumalarım';
+    if (!card.open) card.showModal();
+    content.replaceChildren(make('p', session ? 'Yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
+    if (!session) return;
+    try {
+      const { data, error } = await window.sb.rpc('get_my_friend_match_challenges', { p_token: session });
+      if (current !== revision || token() !== session) return;
+      if (error) throw error;
+      drawHistory(data || []);
+    } catch {
+      if (current !== revision || token() !== session) return;
+      content.replaceChildren(make('p', 'Meydan okumalar yüklenemedi.'), action('Tekrar Dene', openHistory));
+    }
+  }
+
+  window.BizimSkorFriendChallenges = { openHistory };
+
   async function open(operation, fixture, id) {
     const current = ++revision;
     const session = token();
+    heading.textContent = 'Arkadaşına Meydan Oku';
     if (!card.open) card.showModal();
     content.replaceChildren(make('p', session ? 'Yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
     if (!session) return;
@@ -127,6 +198,7 @@
     if (document.readyState === 'complete') showInvite();
     else window.addEventListener('load', showInvite, {once: true});
   }
+  window.addEventListener('bizimskor:logged-out', () => { if (card.open) card.close(); });
   window.addEventListener('storage', event => {
     if (event.key === 'bizimSkorFriendToken' && card.open) card.close();
   });
