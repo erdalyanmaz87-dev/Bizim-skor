@@ -2,12 +2,13 @@
 const WIDTH=2800,HEIGHT=2220,labels=['Son 64','Son 32','Son 16','Çeyrek final','Yarı final','Final'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=v=>v==null?'—':Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
+function playerRank(rank){return Number.isInteger(rank)&&rank>0?`<small class="bsc-week-rank" title="Haftalık Süper Lig sırası">${rank}.</small> `:''}
 let zoomValue=null,scrollLeft=0,scrollTop=0,resizeObserver=null;
 function scale(width,value){const fit=Math.min(1.2,Math.max(1,Number(width)||1)/WIDTH);return value==null?fit:Math.max(fit,Math.min(1.2,Number(value)||fit))}
 function node(s,round,position,x,y,width,side,bronze=false){
  const m=(s.matches||[]).find(m=>Number(m.round)===round&&Number(m.position)===position&&!!m.bronze===bronze)||{};
  const fallback=key=>bronze?`Yarı final ${key==='name_a'?1:2} mağlubu`:round===1?'Kura bekleniyor':`${labels[round-2]} · ${position*2-(key==='name_a'?1:0)} galibi`;
- const player=(key,pointKey,other)=>{const name=m[key]||fallback(key),points=m[pointKey],leading=points!=null&&m[other]!=null&&Number(points)>Number(m[other]),winner=m.winner&&m.winner===m[key];return `<div class="bsc-overview-player${leading?' is-leading':''}${winner?' is-winner':''}"><span>${esc(name)}</span><b>${number(points)}</b></div>`};
+ const player=(key,pointKey,other)=>{const name=m[key]||fallback(key),points=m[pointKey],leading=points!=null&&m[other]!=null&&Number(points)>Number(m[other]),winner=m.winner&&m.winner===m[key];return `<div class="bsc-overview-player${leading?' is-leading':''}${winner?' is-winner':''}"><span>${playerRank(key==='name_a'?m.rank_a:m.rank_b)}${esc(name)}</span><b>${number(points)}</b></div>`};
  return `<button type="button" class="bsc-overview-match${round>1?' is-future':''}${bronze?' is-bronze':''}" data-overview-match="${round}:${position}${bronze?':bronze':''}" data-overview-side="${side}" data-overview-round="${round}" data-overview-position="${position}" style="left:${x}px;top:${y-40}px;width:${width}px" aria-label="${esc(bronze?'Üçüncülük maçı':labels[round-1]+' '+position+'. eşleşme')}"><small>${bronze?'ÜÇÜNCÜLÜK':labels[round-1]+' · '+position}${m.tie_reason==='BAY'?' · BAY ile üst turda':''}</small>${player('name_a','points_a','points_b')}${player('name_b','points_b','points_a')}</button>`;
 }
 function render(s){
@@ -29,5 +30,5 @@ function render(s){
 function apply(host,value){const viewport=host?.querySelector?.('[data-cup-overview-viewport]'),board=host?.querySelector?.('[data-cup-overview-board]'),space=host?.querySelector?.('[data-cup-overview-space]');if(!viewport||!board||!space)return;const actual=scale(viewport.clientWidth,value);board.style.transform=`scale(${actual})`;space.style.width=`${WIDTH*actual}px`;space.style.height=`${HEIGHT*actual}px`;viewport.dataset.scale=String(actual);const label=host.querySelector('[data-cup-zoom-label]');if(label)label.textContent=`%${Math.round(actual*100)}`;viewport.scrollLeft=scrollLeft;viewport.scrollTop=scrollTop;}
 function bind(host){const viewport=host?.querySelector?.('[data-cup-overview-viewport]');if(!viewport)return;apply(host,zoomValue);viewport.addEventListener('scroll',()=>{scrollLeft=viewport.scrollLeft;scrollTop=viewport.scrollTop},{passive:true});resizeObserver?.disconnect();if(root.ResizeObserver){resizeObserver=new root.ResizeObserver(()=>apply(host,zoomValue));resizeObserver.observe(viewport)}}
 function zoom(host,action){const viewport=host?.querySelector?.('[data-cup-overview-viewport]');if(!viewport)return;const old=Number(viewport.dataset.scale)||scale(viewport.clientWidth,null);zoomValue=action==='fit'?null:action==='read'?.75:action==='in'?old*1.5:old/1.5;const next=scale(viewport.clientWidth,zoomValue),ratio=next/old;scrollLeft=action==='fit'?0:(viewport.scrollLeft+viewport.clientWidth/2)*ratio-viewport.clientWidth/2;scrollTop=action==='fit'?0:(viewport.scrollTop+viewport.clientHeight/2)*ratio-viewport.clientHeight/2;apply(host,zoomValue)}
-return Object.freeze({render,scale,bind,zoom});
+return Object.freeze({playerRank,render,scale,bind,zoom});
 });
