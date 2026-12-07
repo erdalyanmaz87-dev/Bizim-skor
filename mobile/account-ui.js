@@ -84,7 +84,7 @@
       field(f,'Mevcut oyuncu adı','name',{required:'',value:pendingName||controller.legacy.name||'',maxlength:'100'});field(f,'Eski PIN (bu cihazda açık oturum varsa boş bırakılabilir)','pin',{type:'password',inputmode:'numeric',maxlength:'4',autocomplete:'current-password'});done();
       button(formHost,'İlk kez oynuyorum: yeni oyuncu oluştur',()=>render('create'),'full');button(formHost,'Çıkış yap',()=>controller.logout(),'full');
     }else if(next==='create'){
-      const {f,done}=form('Yeni oyuncu oluştur','Oyuna katıl',async data=>{await controller.createPlayer(data.get('name'));window.BizimSkorFirstRunTour?.start();});field(f,'Oyuncu adı','name',{required:'',value:pendingLink?'':pendingName,maxlength:'30'});done();
+      const {f,done}=form('Yeni oyuncu oluştur','Oyuna katıl',async data=>{await controller.createPlayer(data.get('name'));window.BizimSkorFirstRunTour?.afterRegistration();});field(f,'Oyuncu adı','name',{required:'',value:pendingLink?'':pendingName,maxlength:'30'});done();
     }else if(next==='account'){
       formHost.append(el('h3','Hesap ayarları'));button(formHost,'Şifremi değiştir',()=>render('change'),'full');button(formHost,'Hesap silme talebi',()=>render('delete'),'full');button(formHost,'Çıkış yap',()=>controller.logout(),'full');
     }else if(next==='legacy-account'){

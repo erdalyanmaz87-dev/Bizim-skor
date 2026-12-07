@@ -48,6 +48,39 @@
     next.focus({ preventScroll: true });
   }
 
-  window.BizimSkorFirstRunTour = { start, close };
+  function afterRegistration() {
+    const notifications = window.BizimSkorPush;
+    if (tour) return;
+    if (!notifications?.toggle || notifications.enabled?.()) {
+      start();
+      return;
+    }
+
+    tour = document.createElement('aside');
+    tour.id = 'mobileFirstRunTour';
+    tour.setAttribute('aria-labelledby', 'mobileNotificationPromptTitle');
+    tour.innerHTML = '<h2 id="mobileNotificationPromptTitle">Bildirimleri açmak ister misin?</h2><p>Tahminlerini zamanında girmek için maç hatırlatmaları alabilirsin.</p><div class="mobile-tour-actions"><button type="button">Şimdi Değil</button><button type="button" class="p">Bildirimleri Aç</button></div>';
+    const prompt = tour;
+    const [later, enable] = prompt.querySelectorAll('button');
+    function continueToTour() {
+      if (tour !== prompt) return;
+      close();
+      start();
+    }
+    later.addEventListener('click', continueToTour);
+    enable.addEventListener('click', async () => {
+      enable.disabled = true;
+      later.disabled = true;
+      try {
+        if (!notifications.enabled?.()) await notifications.toggle();
+      } finally {
+        continueToTour();
+      }
+    });
+    document.body.append(prompt);
+    later.focus({ preventScroll: true });
+  }
+
+  window.BizimSkorFirstRunTour = { start, close, afterRegistration };
   window.addEventListener('bizimskor:logged-out', close);
 })();
