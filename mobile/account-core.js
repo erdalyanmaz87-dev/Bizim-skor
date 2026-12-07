@@ -4,7 +4,7 @@
   function error(code){return new Error(messages[code]||'İşlem tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyin.')}
   function validatePassword(password){if(typeof password!=='string'||password.length<8||password.length>256)throw new Error('Şifre 8–256 karakter olmalıdır.');return password}
   function normalizeName(name){const value=String(name||'').trim().replace(/\s+/g,' ');if(!/^[\p{L}\p{N}_. -]{3,30}$/u.test(value))throw new Error('Oyuncu adı 3–30 harf, rakam, boşluk, nokta, alt çizgi veya tire içermelidir.');return value}
-  function create({client,gateway,storage,deviceId,onPlayer=()=>{},onLogout=()=>{}}){
+  function create({client,gateway,storage,deviceId,isGooglePlay=async()=>false,onPlayer=()=>{},onLogout=()=>{}}){
     const legacy={name:storage.getItem('bizimSkorName'),token:storage.getItem('bizimSkorFriendToken')};
     function currentLegacy(){legacy.name=storage.getItem('bizimSkorName');legacy.token=storage.getItem('bizimSkorFriendToken');return legacy}
     let recoveryVerified=false;
@@ -22,7 +22,12 @@
       async resetPassword(password){validatePassword(password);if(!recoveryVerified)throw new Error('Önce e-posta kurtarma kodunu doğrulayın.');const q=await client.auth.updateUser({password});if(q.error&&q.error.code!=='same_password')throw error('auth_service_unavailable');recoveryVerified=false;const state=await restore();return {...state,passwordUnchanged:q.error?.code==='same_password'}},
       async changePassword(current,password){validatePassword(password);const q=await client.auth.getUser();if(q.error||!q.data.user?.email)throw error('email_not_verified');const proof=await client.auth.signInWithPassword({email:q.data.user.email,password:current});if(proof.error)throw error('invalid_credentials');const update=await client.auth.updateUser({password});if(update.error)throw error('auth_service_unavailable');return true},
       async link(name,pin){name=String(name||'').trim();if(!name||name.length>100)throw new Error('Mevcut oyuncu adınızı yazın.');const proof=currentLegacy();await rpc('mobile_link_player',{p_name:name,p_pin:pin||null,p_legacy_token:proof.name?.toLocaleLowerCase('tr-TR')===name.toLocaleLowerCase('tr-TR')?proof.token:null,p_device_id:deviceId()});return bridge()},
-      async createPlayer(name){await rpc('mobile_create_player',{p_name:normalizeName(name),p_device_id:deviceId()});return bridge()},
+      async createPlayer(name){
+        const playerName=normalizeName(name);
+        const create=await isGooglePlay() ? 'mobile_create_google_play_player' : 'mobile_create_player';
+        await rpc(create,{p_name:playerName,p_device_id:deviceId()});
+        return bridge();
+      },
       requestDeletion(reason){return rpc('mobile_request_account_deletion',{p_reason:String(reason||'').slice(0,500)})},
       cancelDeletion(){return rpc('mobile_cancel_account_deletion')},
       async legacyResetPin(){throw new Error('PIN yenilemek için bağlı e-posta hesabını doğrulayın. E-postanız bağlı değilse yönetici desteği alın.')},

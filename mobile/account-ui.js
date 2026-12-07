@@ -3,6 +3,13 @@
   const hooks=window.BizimSkorMobileHooks;
   if(!hooks)return;
   const client=hooks.client;
+  const playAttribution=window.BizimSkorGooglePlayAttribution;
+  playAttribution?.trackLogins({
+    session:()=>localStorage.getItem('bizimSkorFriendToken'),
+    record:hooks.recordGooglePlayLogin,
+    root:window,
+    doc:document
+  });
   const panel=document.createElement('div');panel.id='mobileAccountPanel';
   const status=document.createElement('p');status.id='mobileAccountMessage';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const formHost=document.createElement('div');panel.append(formHost,status);
@@ -15,7 +22,7 @@
     home.prepend(accountCard);
   }
   let mode='welcome',busy=false,verifyType='signup',recoveryTarget='password',pendingEmail='',pendingName=localStorage.getItem('mobilePendingName')||'',pendingLink=false;
-  const controller=BizimSkorMobileAccount.create({client,storage:localStorage,deviceId:hooks.deviceId,
+  const controller=BizimSkorMobileAccount.create({client,storage:localStorage,deviceId:hooks.deviceId,isGooglePlay:playAttribution?.isGooglePlay,
     gateway:async body=>{const result=await client.functions.invoke('mobile-account-auth',{body});if(result.error){let code='auth_service_unavailable';try{code=(await result.error.context.json()).error||code}catch{}return {error:code}}return result.data||{error:'auth_service_unavailable'}},
     onPlayer:async data=>{hooks.showPlayer(data.player_name);window.dispatchEvent(new Event('bizimskor:session-ready'));hooks.refresh();localStorage.removeItem('mobilePendingName');render('account');},
     onLogout:()=>{hooks.clearPlayer();window.dispatchEvent(new Event('bizimskor:logged-out'));render('welcome')}
