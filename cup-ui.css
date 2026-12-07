@@ -24,3 +24,7 @@
 .bsc-rounds [data-cup-show-overview][aria-pressed=true]{background:#574423;border-color:#b88d42;color:#ffe2a1}
 
 .bsc-modal .bsc-week-rank{display:inline;color:#f3ca6d;font-size:.88em;font-weight:800;letter-spacing:0}
+
+.bsc-find-row{display:flex;justify-content:center;margin:0 0 10px}
+.bsc-modal .bsc-find-row button{min-width:9rem;padding:.55rem 1rem;border:1px solid #b48d47;border-radius:12px;background:#46371f;color:#ffdf91;font-weight:750}
+.bsc-overview-player.is-self-highlight{outline:2px solid #f3ca6d;outline-offset:-1px;border-radius:5px;background:#4a3720;color:#fff2c9}
