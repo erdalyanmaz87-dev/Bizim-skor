@@ -26,13 +26,6 @@
     return button;
   }
 
-  let recipientNames = {};
-
-  async function loadRecipientNames(session) {
-    const { data, error } = await window.sb.rpc('friend_challenge_recipient_names', { p_token: session });
-    return error ? {} : data || {};
-  }
-
   async function chooseRecipient(fixture) {
     const current = ++revision;
     const session = token();
@@ -137,15 +130,12 @@
   }
 
   function historySummary(pairs) {
-    const stats = { wins: 0, draws: 0, losses: 0, waiting: 0, unscored: 0, pending: 0, expired: 0 };
+    const stats = { wins: 0, draws: 0, losses: 0, waiting: 0, unscored: 0 };
     for (const pair of pairs) {
       stats.wins += pair.my_wins;
       stats.losses += pair.rival_wins;
       for (const match of pair.matches) {
-        if (pair.rival == null) {
-          if (match.open) stats.pending++;
-          else stats.expired++;
-        } else if (match.home_score == null) {
+        if (match.home_score == null) {
           stats.waiting++;
         } else if (match.my_points == null || match.rival_points == null) {
           stats.unscored++;
@@ -163,9 +153,7 @@
     );
     for (const [count, label] of [
       [stats.waiting, 'maç sonucu bekleniyor'],
-      [stats.unscored, 'eksik tahminli maç'],
-      [stats.pending, 'açık davet'],
-      [stats.expired, 'süresi dolan davet']
+      [stats.unscored, 'eksik tahminli maç']
     ]) {
       if (count) summary.append(make('p', count + ' ' + label));
     }
@@ -176,31 +164,26 @@
     heading.textContent = 'Meydan Okumalarım';
     content.replaceChildren();
     if (pairs.length) content.append(historySummary(pairs));
-    else content.append(make('p', 'Henüz bir meydan okuman yok.'));
+    else content.append(make('p', 'Henüz kabul edilmiş bir meydan okuman yok.'));
     for (const pair of pairs) {
       const row = make('section', '');
-      const label = pair.rival == null ? 'Kabul edilmemiş davetler · ' + pair.matches.length :
-        pair.rival + ' · ' + pair.my_wins + '–' + pair.rival_wins;
+      const label = pair.rival + ' · ' + pair.my_wins + '–' + pair.rival_wins;
       row.append(action(label, () => drawPair(pair, pairs)));
       content.append(row);
     }
   }
 
   function drawPair(pair, pairs) {
-    heading.textContent = pair.rival ?? 'Kabul edilmemiş davetler';
+    heading.textContent = pair.rival;
     content.replaceChildren(action('Rakiplere Dön', () => drawHistory(pairs)));
     const myName = localStorage.getItem('bizimSkorName') || 'Sen';
-    if (pair.rival != null) content.append(historySummary([pair]));
+    content.append(historySummary([pair]));
     const date = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeZone: 'Europe/Istanbul' });
     for (const match of pair.matches) {
       const row = make('section', '');
       row.append(make('h4', match.match));
       if (match.kickoff) row.append(make('small', date.format(new Date(match.kickoff))));
-      if (pair.rival == null) {
-        const recipient = recipientNames[match.id];
-        row.append(make('p', (recipient || 'Alıcı bilgisi yok') + (match.open ? ' · Kabul bekleniyor' : ' · Davet süresi sona erdi')));
-        if (match.open) row.append(share(match, match.match));
-      } else if (match.home_score == null) {
+      if (match.home_score == null) {
         row.append(make('p', 'Maç sonucu bekleniyor.'));
       } else {
         row.append(make('p', 'Maç sonucu ' + match.home_score + '–' + match.away_score));
@@ -228,14 +211,10 @@
     content.replaceChildren(make('p', session ? 'Yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
     if (!session) return;
     try {
-      const [{ data, error }, names] = await Promise.all([
-        window.sb.rpc('get_my_friend_match_challenges', { p_token: session }),
-        loadRecipientNames(session).catch(() => ({}))
-      ]);
+      const { data, error } = await window.sb.rpc('get_my_friend_match_challenges', { p_token: session });
       if (current !== revision || token() !== session) return;
       if (error) throw error;
-      recipientNames = names;
-      drawHistory(data || []);
+      drawHistory((data || []).filter(pair => pair.rival != null));
     } catch {
       if (current !== revision || token() !== session) return;
       content.replaceChildren(make('p', 'Meydan okumalar yüklenemedi.'), action('Tekrar Dene', openHistory));
