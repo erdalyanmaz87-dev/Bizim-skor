@@ -33,38 +33,50 @@
     return error ? {} : data || {};
   }
 
-  function recipientEditor(row) {
-    const form = document.createElement('form');
-    const label = make('label', 'Davet edilen oyuncu ');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 60;
-    input.value = recipientNames[row.id] || '';
-    label.append(input);
-    const save = make('button', 'Adı Kaydet');
-    save.type = 'submit';
-    const status = make('p', '');
-    status.setAttribute('role', 'status');
-    form.append(label, save, status);
-    form.onsubmit = async event => {
-      event.preventDefault();
-      save.disabled = true;
-      const session = token();
-      try {
-        const { data, error } = await window.sb.rpc('friend_challenge_recipient_names', {
-          p_token: session, p_id: row.id, p_name: input.value.trim()
-        });
-        if (error) throw error;
-        if (token() !== session || !form.isConnected) return;
-        recipientNames = data || {};
-        status.textContent = recipientNames[row.id] ? 'Bekleyen davet · ' + recipientNames[row.id] : 'Oyuncu adı kaldırıldı.';
-      } catch {
-        status.textContent = 'Oyuncu adı kaydedilemedi.';
-      } finally {
-        save.disabled = false;
+  async function chooseRecipient(fixture) {
+    const current = ++revision;
+    const session = token();
+    heading.textContent = 'Arkadaşına Meydan Oku';
+    if (!card.open) card.showModal();
+    content.replaceChildren(make('p', session ? 'Oyuncular yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
+    if (!session) return;
+    try {
+      const { data, error } = await window.sb.from('players').select('id,name').eq('is_active', true).order('name');
+      if (current !== revision || token() !== session) return;
+      if (error) throw error;
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', 'Davet edilecek oyuncu');
+      select.add(new Option('Oyuncu seç', ''));
+      const ownName = localStorage.getItem('bizimSkorName');
+      for (const player of data) {
+        if (player.name !== ownName) select.add(new Option(player.name, String(player.id)));
       }
-    };
-    return form;
+      const status = make('p', '');
+      status.setAttribute('role', 'status');
+      const create = action('Daveti Hazırla', async () => {
+        create.disabled = true;
+        status.textContent = 'Davet hazırlanıyor…';
+        try {
+          const { data: invitation, error: createError } = await window.sb.rpc('create_targeted_friend_match_challenge', {
+            p_token: session, p_fixture_id: fixture, p_recipient_id: select.value
+          });
+          if (current !== revision || token() !== session) return;
+          if (createError) throw createError;
+          content.replaceChildren(make('h3', invitation.match), make('p', invitation.recipient + ' · Kabul bekleniyor'),
+            share(invitation, invitation.match));
+        } catch (error) {
+          status.textContent = error.message || 'Davet hazırlanamadı.';
+        } finally {
+          create.disabled = !select.value;
+        }
+      });
+      create.disabled = true;
+      select.onchange = () => { create.disabled = !select.value; };
+      content.replaceChildren(select, create, status);
+    } catch {
+      if (current === revision) content.replaceChildren(make('p', 'Oyuncular yüklenemedi.'),
+        action('Tekrar Dene', () => chooseRecipient(fixture)));
+    }
   }
 
   function share(row, match) {
@@ -85,17 +97,8 @@
     return section;
   }
 
-  function draw(data, fromInvite) {
+  function draw(data) {
     content.replaceChildren(make('h3', data.match));
-    if (!fromInvite) {
-      const invitation = data.challenges.find(row => row.mine && !row.opponent);
-      if (data.open && invitation) {
-        content.append(recipientEditor(invitation), share(invitation, data.match));
-      } else {
-        content.append(make('p', 'Bu maçın davet süresi sona erdi.'));
-      }
-      return;
-    }
     for (const row of data.challenges) {
       const section = make('section', '');
       section.append(make('h4', row.opponent ? row.creator + ' ve ' + row.opponent : row.creator));
@@ -195,8 +198,8 @@
       row.append(make('h4', match.match));
       if (match.kickoff) row.append(make('small', date.format(new Date(match.kickoff))));
       if (pair.rival == null) {
-        row.append(make('p', match.open ? 'Arkadaşının katılması bekleniyor.' : 'Davet süresi sona erdi.'));
-        row.append(recipientEditor(match));
+        const recipient = recipientNames[match.id];
+        row.append(make('p', (recipient || 'Alıcı bilgisi yok') + (match.open ? ' · Kabul bekleniyor' : ' · Davet süresi sona erdi')));
         if (match.open) row.append(share(match, match.match));
       } else if (match.home_score == null) {
         row.append(make('p', 'Maç sonucu bekleniyor.'));
@@ -250,16 +253,12 @@
     content.replaceChildren(make('p', session ? 'Yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
     if (!session) return;
     try {
-      const [{data, error}, names] = await Promise.all([
-        window.sb.rpc('friend_match_challenge', {
-          p_token: session, p_action: operation, p_fixture_id: fixture || null, p_id: id || null
-        }),
-        operation === 'create' ? loadRecipientNames(session).catch(() => ({})) : Promise.resolve({})
-      ]);
+      const { data, error } = await window.sb.rpc('friend_match_challenge', {
+        p_token: session, p_action: operation, p_fixture_id: fixture || null, p_id: id || null
+      });
       if (current !== revision || token() !== session) return;
       if (error) throw error;
-      recipientNames = names;
-      draw(data, Boolean(id));
+      draw(data);
     } catch (error) {
       if (current === revision) content.replaceChildren(make('p', error.message || 'Meydan okuma yüklenemedi.'));
     }
@@ -269,7 +268,7 @@
     for (const row of document.querySelectorAll('[data-friend-challenge-fixture]')) {
       if (row.nextElementSibling?.classList.contains('bs-challenge-trigger')) continue;
       const button = action('Arkadaşına meydan oku', () =>
-        open('create', Number(row.dataset.friendChallengeFixture)));
+        chooseRecipient(Number(row.dataset.friendChallengeFixture)));
       button.className = 'bs-challenge-trigger';
       row.after(button);
     }
