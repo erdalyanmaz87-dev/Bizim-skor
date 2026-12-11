@@ -41,15 +41,14 @@
     content.replaceChildren(make('p', session ? 'Oyuncular yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
     if (!session) return;
     try {
-      const { data, error } = await window.sb.from('players').select('id,name').eq('is_active', true).order('name');
+      const { data, error } = await window.sb.rpc('friend_challenge_player_choices', { p_token: session });
       if (current !== revision || token() !== session) return;
       if (error) throw error;
       const select = document.createElement('select');
       select.setAttribute('aria-label', 'Davet edilecek oyuncu');
       select.add(new Option('Oyuncu seç', ''));
-      const ownName = localStorage.getItem('bizimSkorName');
       for (const player of data) {
-        if (player.name !== ownName) select.add(new Option(player.name, String(player.id)));
+        select.add(new Option(player.name, String(player.id)));
       }
       const status = make('p', '');
       status.setAttribute('role', 'status');
