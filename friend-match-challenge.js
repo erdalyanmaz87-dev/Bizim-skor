@@ -283,4 +283,11 @@
   if (invitePattern.test(invite || '')) {
     const showInvite = () => open('view', null, invite);
     window.addEventListener('bizimskor:session-ready', showInvite);
-    if (docu
+    if (document.readyState === 'complete') showInvite();
+    else window.addEventListener('load', showInvite, {once: true});
+  }
+  window.addEventListener('bizimskor:logged-out', () => { if (card.open) card.close(); });
+  window.addEventListener('storage', event => {
+    if (event.key === 'bizimSkorFriendToken' && card.open) card.close();
+  });
+})();
