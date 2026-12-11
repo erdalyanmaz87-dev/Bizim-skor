@@ -26,56 +26,11 @@
     return button;
   }
 
-  async function chooseRecipient(fixture) {
-    const current = ++revision;
-    const session = token();
-    heading.textContent = 'Arkadaşına Meydan Oku';
-    if (!card.open) card.showModal();
-    content.replaceChildren(make('p', session ? 'Oyuncular yükleniyor…' : 'Devam etmek için BizimSkor hesabına giriş yap.'));
-    if (!session) return;
-    try {
-      const { data, error } = await window.sb.rpc('friend_challenge_player_choices', { p_token: session });
-      if (current !== revision || token() !== session) return;
-      if (error) throw error;
-      const select = document.createElement('select');
-      select.setAttribute('aria-label', 'Davet edilecek oyuncu');
-      select.add(new Option('Oyuncu seç', ''));
-      for (const player of data) {
-        select.add(new Option(player.name, String(player.id)));
-      }
-      const status = make('p', '');
-      status.setAttribute('role', 'status');
-      const create = action('Daveti Hazırla', async () => {
-        create.disabled = true;
-        status.textContent = 'Davet hazırlanıyor…';
-        try {
-          const { data: invitation, error: createError } = await window.sb.rpc('create_targeted_friend_match_challenge', {
-            p_token: session, p_fixture_id: fixture, p_recipient_id: select.value
-          });
-          if (current !== revision || token() !== session) return;
-          if (createError) throw createError;
-          content.replaceChildren(make('h3', invitation.match), make('p', invitation.recipient + ' · Kabul bekleniyor'),
-            share(invitation, invitation.match));
-        } catch (error) {
-          status.textContent = error.message || 'Davet hazırlanamadı.';
-        } finally {
-          create.disabled = !select.value;
-        }
-      });
-      create.disabled = true;
-      select.onchange = () => { create.disabled = !select.value; };
-      content.replaceChildren(select, create, status);
-    } catch {
-      if (current === revision) content.replaceChildren(make('p', 'Oyuncular yüklenemedi.'),
-        action('Tekrar Dene', () => chooseRecipient(fixture)));
-    }
-  }
-
   function share(row, match) {
     const url = new URL('https://bizimskor.com/');
     url.searchParams.set('meydan', row.id);
     const message = match + ' maçında skor tahminime meydan oku! ' + url;
-    const link = make('a', 'WhatsApp ile davet et');
+    const link = make('a', 'Arkadaşını WhatsApp’tan davet et');
     link.href = 'https://wa.me/?text=' + encodeURIComponent(message);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -246,7 +201,7 @@
     for (const row of document.querySelectorAll('[data-friend-challenge-fixture]')) {
       if (row.nextElementSibling?.classList.contains('bs-challenge-trigger')) continue;
       const button = action('Arkadaşına meydan oku', () =>
-        chooseRecipient(Number(row.dataset.friendChallengeFixture)));
+        open('create', Number(row.dataset.friendChallengeFixture)));
       button.className = 'bs-challenge-trigger';
       row.after(button);
     }
