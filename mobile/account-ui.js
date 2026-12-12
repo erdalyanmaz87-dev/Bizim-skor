@@ -3,6 +3,13 @@
   const hooks=window.BizimSkorMobileHooks;
   if(!hooks)return;
   const client=hooks.client;
+  const playAttribution=window.BizimSkorGooglePlayAttribution;
+  playAttribution?.trackLogins({
+    session:()=>localStorage.getItem('bizimSkorFriendToken'),
+    record:hooks.recordGooglePlayLogin,
+    root:window,
+    doc:document
+  });
   const panel=document.createElement('div');panel.id='mobileAccountPanel';
   const status=document.createElement('p');status.id='mobileAccountMessage';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const formHost=document.createElement('div');panel.append(formHost,status);
@@ -15,7 +22,7 @@
     home.prepend(accountCard);
   }
   let mode='welcome',busy=false,verifyType='signup',recoveryTarget='password',pendingEmail='',pendingName=localStorage.getItem('mobilePendingName')||'',pendingLink=false;
-  const controller=BizimSkorMobileAccount.create({client,storage:localStorage,deviceId:hooks.deviceId,
+  const controller=BizimSkorMobileAccount.create({client,storage:localStorage,deviceId:hooks.deviceId,isGooglePlay:playAttribution?.isGooglePlay,
     gateway:async body=>{const result=await client.functions.invoke('mobile-account-auth',{body});if(result.error){let code='auth_service_unavailable';try{code=(await result.error.context.json()).error||code}catch{}return {error:code}}return result.data||{error:'auth_service_unavailable'}},
     onPlayer:async data=>{hooks.showPlayer(data.player_name);window.dispatchEvent(new Event('bizimskor:session-ready'));hooks.refresh();localStorage.removeItem('mobilePendingName');render('account');},
     onLogout:()=>{hooks.clearPlayer();window.dispatchEvent(new Event('bizimskor:logged-out'));render('welcome')}
@@ -77,7 +84,7 @@
       field(f,'Mevcut oyuncu adı','name',{required:'',value:pendingName||controller.legacy.name||'',maxlength:'100'});field(f,'Eski PIN (bu cihazda açık oturum varsa boş bırakılabilir)','pin',{type:'password',inputmode:'numeric',maxlength:'4',autocomplete:'current-password'});done();
       button(formHost,'İlk kez oynuyorum: yeni oyuncu oluştur',()=>render('create'),'full');button(formHost,'Çıkış yap',()=>controller.logout(),'full');
     }else if(next==='create'){
-      const {f,done}=form('Yeni oyuncu oluştur','Oyuna katıl',async data=>{await controller.createPlayer(data.get('name'));window.BizimSkorFirstRunTour?.start();});field(f,'Oyuncu adı','name',{required:'',value:pendingLink?'':pendingName,maxlength:'30'});done();
+      const {f,done}=form('Yeni oyuncu oluştur','Oyuna katıl',async data=>{await controller.createPlayer(data.get('name'));window.BizimSkorFirstRunTour?.afterRegistration();});field(f,'Oyuncu adı','name',{required:'',value:pendingLink?'':pendingName,maxlength:'30'});done();
     }else if(next==='account'){
       formHost.append(el('h3','Hesap ayarları'));button(formHost,'Şifremi değiştir',()=>render('change'),'full');button(formHost,'Hesap silme talebi',()=>render('delete'),'full');button(formHost,'Çıkış yap',()=>controller.logout(),'full');
     }else if(next==='legacy-account'){
