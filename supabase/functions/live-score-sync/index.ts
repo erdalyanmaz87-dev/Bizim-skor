@@ -1,6 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {syncSoccersApi} from './soccersapi-sync.ts';
-import {normalizeApiFootballFixture,matchScheduledProviderFixture,matchUnlinkedLiveFixtures,extractProviderTeamNames,adaptivePollIntervalMinutes,shouldAdaptivePoll,isWithinLiveTrackingWindow} from './core.mjs';
+import {normalizeApiFootballFixture,matchScheduledProviderFixture,matchUnlinkedLiveFixtures,extractProviderTeamNames,LIVE_SCORE_POLL_INTERVAL_MINUTES,isWithinLiveTrackingWindow} from './core.mjs';
 
 const API_BASE='https://v3.football.api-sports.io';
 const API_URL=`${API_BASE}/fixtures?live=all`;
@@ -128,12 +128,10 @@ Deno.serve(async(req:Request)=>{
     if(gateResult.error)throw gateResult.error;
     const gate=gateResult.data?.[0]||{};
     const active_fixture_count=Number(gate.active_fixture_count||0);
-    const request_count=Number(gate.request_count||0);
-    const remaining_window_minutes=Number(gate.remaining_window_minutes||0);
-    const poll_interval_minutes=adaptivePollIntervalMinutes({request_count,remaining_window_minutes});
+    const poll_interval_minutes=LIVE_SCORE_POLL_INTERVAL_MINUTES;
     if(active_fixture_count===0)return json(200,{polled:false,reason:'no_active_fixture'});
-    if(poll_interval_minutes===null)return json(200,{polled:false,reason:'daily_quota_guard'});
-    if(!shouldAdaptivePoll({active_fixture_count,request_count,remaining_window_minutes,last_requested_at:gate.last_observation_at}))
+    const lastRequest=Date.parse(gate.last_observation_at);
+    if(Number.isFinite(lastRequest)&&Date.now()-lastRequest<poll_interval_minutes*60000-15000)
       return json(200,{polled:false,reason:'throttled',poll_interval_minutes});
 
     const counted=await sb.rpc('reserve_api_football_requests',{p_purpose:'live_score',p_count:1,p_date:new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'})});
@@ -189,7 +187,9 @@ Deno.serve(async(req:Request)=>{
       }
     }
     return json(200,{polled:true,linked:discovered.length,updated,finalized,poll_interval_minutes});
-  }catch{
+  }catch(error){
+    const detail=error instanceof Error ? error.message : '';
+    console.warn('live_score_sync_failed',/^soccersapi_[a-z0-9_]+$/.test(detail)?detail:'internal_or_transport_error');
     return json(502,{error:'live_score_sync_failed'});
   }
 });

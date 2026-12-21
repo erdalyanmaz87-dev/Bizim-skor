@@ -1,3 +1,5 @@
+export const LIVE_SCORE_POLL_INTERVAL_MINUTES=5;
+
 const TERMINAL=new Set(['FT','AET','PEN']);
 
 function validScore(value){return Number.isInteger(value)&&value>=0&&value<=20}

@@ -1,0 +1,127 @@
+(function(root){
+'use strict';
+const season='2026/27';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function points(ph,pa,rh,ra,opportunity=false){
+ if([ph,pa,rh,ra].some(v=>!Number.isInteger(v)||v<0))return 0;
+ const s=Math.abs(ph-rh)+Math.abs(pa-ra),f=Math.abs((ph-pa)-(rh-ra));
+ const k=Math.sign(ph-pa)===Math.sign(rh-ra)?1:0.5;
+ return Math.round(60*0.85**s*0.94**f*k)*(opportunity?2:1);
+}
+if(typeof module==='object'&&module.exports){module.exports={points};return}
+const doc=root.document;if(!doc)return;
+let dlg,state,week=null,mode='predictions',dirty=false,request=0,canManage=false;
+const token=()=>root.localStorage.getItem('bizimSkorFriendToken');
+function client(){return root.sb||(typeof sb!=='undefined'?sb:null)}
+async function rpc(name,args){
+ const t=token();if(!t)throw new Error('Türkiye Kupası için oyuncu hesabınla giriş yapmalısın.');
+ const c=client();if(!c)throw new Error('Bağlantı hazırlanıyor. Biraz sonra tekrar dene.');
+ const r=await c.rpc(name,{p_token:t,...args});if(r.error)throw Error(r.error.message);return r.data;
+}
+function addEntry(host,kind){
+ if(!host||host.querySelector(':scope > [data-tc-open]'))return;
+ const b=doc.createElement('button');b.type='button';b.dataset.tcOpen=kind;
+ b.className=host.matches('[data-simple-nav-group]')?'bs-simple-row':'tc-entry';
+ if(b.className==='bs-simple-row')b.innerHTML='<span aria-hidden="true">🏆</span><b>Türkiye Kupası Genel Sıralaması</b><span class="bs-simple-chevron">›</span>';
+ else b.textContent=kind==='ranking'?'🏆 Türkiye Kupası Genel Sıralaması':'🏆 Türkiye Kupası • 5. Tur';
+ host.appendChild(b);
+}
+function entries(){
+ // Keep the standard competitions unchanged; add a standalone entry to their screens.
+ addEntry(doc.getElementById('pred')?.querySelector('.c'),'predictions');
+ addEntry(doc.getElementById('general')?.querySelector('.c'),'ranking');
+ addEntry(doc.querySelector('[data-simple-nav-group="rankings"]'),'ranking');
+ const sheet=doc.getElementById('bsPredictionCompetitionNav');
+ if(sheet&&!sheet.querySelector('[data-tc-open]')){
+  const b=doc.createElement('button');b.type='button';b.dataset.tcOpen='predictions';b.innerHTML='<span>🏆</span><b>Türkiye Kupası</b>';sheet.appendChild(b);
+ }
+}
+function ensure(){
+ if(dlg)return;
+ const style=doc.createElement('style');style.textContent=`
+ .tc-entry{display:block;width:100%;margin:12px 0 0;border:1px solid #b91c1c;border-radius:12px;padding:12px;background:#991b1b;color:#fff;font-weight:800;cursor:pointer}
+ #tc-dialog{box-sizing:border-box;max-width:670px;width:calc(100% - 20px);max-height:90dvh;overflow:auto;margin:auto;padding:0;border:1px solid #d6dae3;border-radius:20px;background:#fff;color:#172033;box-shadow:0 18px 70px #0005;z-index:10003}
+ #tc-dialog::backdrop{background:#0f172acc}#tc-dialog *{box-sizing:border-box}#tc-dialog header{position:sticky;top:0;z-index:2;background:#991b1b;color:white;display:flex;align-items:center;justify-content:space-between;padding:15px 18px;gap:12px}
+ #tc-dialog header h2{margin:0;font-size:20px;color:white}#tc-dialog header small{color:#fee2e2}#tc-dialog button{cursor:pointer;font-weight:750}#tc-dialog [data-tc-close]{background:#ffffff20;color:white;border:1px solid #ffffff60;border-radius:9px;padding:8px;font-size:20px}
+ #tc-dialog .tc-body{padding:14px}#tc-dialog .tc-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}#tc-dialog .tc-tabs button{border:1px solid #aab4c4;border-radius:10px;background:transparent;color:inherit;padding:9px 5px;font-size:12px}#tc-dialog .tc-tabs button[aria-selected=true]{background:#991b1b;border-color:#991b1b;color:white}
+ #tc-dialog .tc-notice{font-size:13px;line-height:1.5;padding:10px 12px;background:#fee2e2;color:#7f1d1d;border-radius:12px;margin:10px 0}#tc-dialog .tc-date{margin:14px 0 7px;font-size:14px;font-weight:800}#tc-dialog .tc-match{border:1px solid #cbd5e1;border-radius:12px;margin-bottom:8px;padding:10px;display:grid;gap:7px}
+ #tc-dialog .tc-match-top{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:12px;color:inherit;opacity:.9}#tc-dialog .tc-opportunity{color:#b91c1c;font-weight:900}#tc-dialog .tc-teams{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:5px;align-items:center;font-weight:800;font-size:14px}#tc-dialog .tc-teams>span:last-child{text-align:right}
+ #tc-dialog .tc-inputs{display:flex;gap:3px;align-items:center;justify-content:center}#tc-dialog input{width:39px;min-width:0;min-height:42px;text-align:center;font-size:17px;border:1px solid #94a3b8;border-radius:8px;background:transparent;color:inherit;padding:4px}#tc-dialog .tc-bot{border:1px solid #64748b;color:inherit;background:transparent;border-radius:9px;padding:6px 10px;justify-self:end;font-size:12px}#tc-dialog .tc-save{display:block;width:100%;padding:14px;background:#991b1b;color:white;border:0;border-radius:12px;margin:12px 0}#tc-dialog button:disabled{opacity:.5;cursor:not-allowed}#tc-dialog .tc-status{margin-top:8px;font-size:13px;min-height:18px}#tc-dialog .tc-err{color:#b91c1c;font-weight:700}
+ #tc-dialog table{width:100%;border-collapse:collapse;font-size:13px}#tc-dialog th,#tc-dialog td{padding:10px 5px;border-bottom:1px solid #cbd5e1;text-align:left}#tc-dialog td:last-child,#tc-dialog th:last-child{text-align:right}#tc-dialog .tc-me{font-weight:900;background:#fee2e2;color:#7f1d1d}#tc-dialog select{width:auto;max-width:100%;background:transparent;color:inherit;border:1px solid #94a3b8;border-radius:8px;padding:8px}#tc-dialog summary{font-weight:800;cursor:pointer}
+ html[data-theme=dark] #tc-dialog{background:#111827;color:#e5e7eb;border-color:#475569}html[data-theme=dark] #tc-dialog .tc-match{border-color:#475569}html[data-theme=dark] #tc-dialog .tc-opportunity{color:#fca5a5}html[data-theme=dark] #tc-dialog select option{background:#111827}
+ @media(max-width:400px){#tc-dialog .tc-teams{font-size:12px}#tc-dialog .tc-body{padding:10px}#tc-dialog .tc-tabs button{font-size:11px}}
+ `;doc.head.appendChild(style);
+ dlg=doc.createElement('dialog');dlg.id='tc-dialog';dlg.setAttribute('aria-labelledby','tc-title');
+ dlg.innerHTML='<header><div><small>2026/2027 • PİLOT YARIŞMA</small><h2 id="tc-title">Türkiye Kupası</h2></div><button type="button" data-tc-close aria-label="Kapat">×</button></header><div class="tc-body"><div class="tc-tabs" role="tablist"><button type="button" data-tc-mode="predictions">Tahminler</button><button type="button" data-tc-mode="round">Tur Sıralaması</button><button type="button" data-tc-mode="ranking">Genel Sıralama</button></div><div id="tc-round"></div><div id="tc-content"></div><div class="tc-status" role="status" aria-live="polite"></div></div>';
+ doc.body.appendChild(dlg);
+ dlg.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-tc-close')){if(!dirty||root.confirm('Kaydedilmemiş tahminlerin var. Çıkılsın mı?'))dlg.close();return}
+ if(b.dataset.tcMode){if(dirty&&!root.confirm('Kaydedilmemiş tahminler silinsin mi?'))return;dirty=false;mode=b.dataset.tcMode;await load();return}
+ if(b.dataset.tcBot){await bot(b);return}
+ if(b.dataset.tcResult){await manualResult(b);return}
+ if(b.id==='tc-save')await save(b);
+ });
+ dlg.addEventListener('input',e=>{if(e.target.matches('.tc-inputs input')){dirty=true;const row=e.target.closest('.tc-match');if(row)row.dataset.robot='false'}});
+ dlg.addEventListener('cancel',e=>{if(dirty&&!root.confirm('Kaydedilmemiş tahminlerin var. Çıkılsın mı?'))e.preventDefault()});
+ dlg.addEventListener('close',()=>{dirty=false;request++;state=null;dlg.querySelector('#tc-content').innerHTML=''});
+ dlg.addEventListener('change',async e=>{if(e.target.id!=='tc-week')return;if(dirty&&!root.confirm('Kaydedilmemiş tahminler silinsin mi?')){e.target.value=week;return}dirty=false;week=Number(e.target.value);await load()});
+}
+function status(message,error=false){const el=dlg.querySelector('.tc-status');el.textContent=message;el.classList.toggle('tc-err',error)}
+function modeButtons(){dlg.querySelectorAll('[data-tc-mode]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tcMode===mode)))}
+function dateText(f){return new Intl.DateTimeFormat('tr-TR',{dateStyle:'full',timeZone:'Europe/Istanbul'}).format(new Date(f.kickoff))}
+function timeText(f){return new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(new Date(f.kickoff))}
+function scoreText(f){if(f.real_home!=null&&f.real_away!=null)return '90 dk: '+f.real_home+'–'+f.real_away+' · '+f.points+' puan';if(f.live_home!=null&&f.live_away!=null)return 'Canlı: '+f.live_home+'–'+f.live_away;if(f.locked)return 'Tahmin kapalı · sonuç bekleniyor';return 'Tahmine açık'}
+function render(){
+ const body=dlg.querySelector('#tc-content');modeButtons();
+ dlg.querySelector('#tc-round').innerHTML=mode==='ranking'?'':'<label for="tc-week">Tur seçimi </label><select id="tc-week">'+(state.weeks||[]).map(w=>'<option value="'+Number(w)+'"'+(Number(w)===Number(week)?' selected':'')+'>'+Number(w)+'. Tur</option>').join('')+'</select>';
+ if(mode!=='predictions'){
+  const rows=mode==='round'?state.round_ranking:state.ranking;
+  body.innerHTML='<p class="tc-notice">Türkiye Kupası puanları yalnızca bu yarışmanın sıralamalarına yansır.</p><h3>'+ (mode==='round'?week+'. Tur':'Sezon Genel')+' Sıralaması</h3>'+(rows?.length?'<table><thead><tr><th>Sıra</th><th>Oyuncu</th><th>Tam</th><th>Puan</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.player_name===state.player_name?' class="tc-me"':'')+'><td>'+Number(r.rank)+'</td><td>'+esc(r.player_name)+'</td><td>'+Number(r.exact)+'</td><td><b>'+Number(r.points)+'</b></td></tr>').join('')+'</tbody></table>':'<p>Henüz tahmin girilmedi.</p>');return;
+ }
+ let previous='';body.innerHTML='<details class="tc-notice"><summary>BizimSkor 60 • Dinamik Puanlama</summary><p>Tam skor 60 puan. Her gol sapmasında kalan puan %15, her gol farkı sapmasında %6 azalır. Maç sonucu yanlışsa kalan puan yarıya iner. En yakın tam sayıya yuvarlanır. Fırsat maçında iki katı; eksi puan yok. Esas skor 90 dakikadır.</p></details><p>SkorBot kalan öneri hakkı: <b id="tc-bot-left">'+Number(state.bot_remaining)+'</b></p>'+state.fixtures.map(f=>{
+ const date=dateText(f),heading=date===previous?'':'<h3 class="tc-date">'+esc(date)+'</h3>';previous=date;
+ const disabled=f.locked?' disabled':'';
+ const inputs='<div class="tc-inputs"><input aria-label="'+esc(f.home_team)+' gol tahmini" data-tc-home type="number" min="0" max="20" inputmode="numeric" value="'+(f.predicted_home??'')+'"'+disabled+'>–<input aria-label="'+esc(f.away_team)+' gol tahmini" data-tc-away type="number" min="0" max="20" inputmode="numeric" value="'+(f.predicted_away??'')+'"'+disabled+'></div>';
+ return heading+'<article class="tc-match" data-fixture="'+Number(f.id)+'" data-robot="'+Boolean(f.robot_applied)+'"><div class="tc-match-top"><span>'+esc(timeText(f))+' · '+esc(scoreText(f))+'</span>'+(f.opportunity?'<span class="tc-opportunity">★ Fırsat ×2</span>':'')+'</div><div class="tc-teams"><span>'+esc(f.home_team)+'</span>'+inputs+'<span>'+esc(f.away_team)+'</span></div>'+(!f.locked?'<button class="tc-bot" type="button" data-tc-bot="'+Number(f.id)+'">🤖 SkorBot önerisi</button>':'')+(canManage&&Date.now()>=Date.parse(f.kickoff)+90*60000?'<button class="tc-bot" type="button" data-tc-result="'+Number(f.id)+'">Yönetici: 90 dk sonucu</button>':'')+'</article>'
+ }).join('')+(state.fixtures.some(f=>!f.locked)?'<button type="button" id="tc-save" class="tc-save">Tahminlerimi Kaydet</button>':'');
+}
+async function load(){
+ const sequence=++request;status('');modeButtons();dlg.querySelector('#tc-content').textContent='Yükleniyor…';
+ try{const data=await rpc('turkey_cup_state',{p_season:season,p_week:week});if(sequence!==request||!dlg.open)return;state=data;week=state.week;render()}
+ catch(e){if(sequence===request&&dlg.open){dlg.querySelector('#tc-content').textContent='';status(e.message,true)}}
+}
+async function bot(b){
+ b.disabled=true;status('');
+ try{const r=await rpc('turkey_cup_bot_suggestion',{p_fixture_id:Number(b.dataset.tcBot)});if(!dlg.open)return;const row=b.closest('.tc-match');if(!row.isConnected)return;row.querySelector('[data-tc-home]').value=r.home_score;row.querySelector('[data-tc-away]').value=r.away_score;row.dataset.robot='true';dlg.querySelector('#tc-bot-left').textContent=r.remaining;dirty=true;status('SkorBot önerisi uygulandı. Tahminlerini kaydetmeyi unutma.')}
+ catch(e){status(e.message,true)}finally{b.disabled=false}
+}
+async function save(b){
+ const rows=[];
+ for(const row of dlg.querySelectorAll('.tc-match')){
+  const h=row.querySelector('[data-tc-home]'),a=row.querySelector('[data-tc-away]');if(h.disabled)continue;
+  if(h.value===''&&a.value==='')continue;
+  if(h.value===''||a.value===''||!h.checkValidity()||!a.checkValidity()){status('Her tahmin için iki gol sayısını 0–20 arasında gir.',true);return}
+  rows.push({fixture_id:Number(row.dataset.fixture),home_score:Number(h.value),away_score:Number(a.value),robot_applied:row.dataset.robot==='true'});
+ }
+ if(!rows.length){status('Önce en az bir maç tahmini gir.',true);return}
+ b.disabled=true;status('Kaydediliyor…');try{const count=await rpc('turkey_cup_save_predictions',{p_season:season,p_week:week,p_predictions:rows});dirty=false;await load();status(count+' tahmin kaydedildi.')}
+ catch(e){status(e.message,true);b.disabled=false}
+}
+async function manualResult(b){
+ const fixture=state.fixtures.find(f=>Number(f.id)===Number(b.dataset.tcResult));if(!fixture)return;
+ const input=root.prompt(fixture.home_team+' – '+fixture.away_team+' resmî 90 dakika skorunu (uzatma ve penaltı hariç) gir:',fixture.real_home==null?'':fixture.real_home+'-'+fixture.real_away);
+ if(input==null)return;const m=input.match(/^\s*(\d{1,2})\s*[-:]\s*(\d{1,2})\s*$/);
+ if(!m||Number(m[1])>20||Number(m[2])>20){status('Skoru 0–20 arasında, 2-1 biçiminde yaz.',true);return}
+ if(!root.confirm('Doğrulanmış 90 dakika sonucu '+m[1]+'-'+m[2]+' olarak işlenecek. Onaylıyor musun?'))return;
+ b.disabled=true;try{await rpc('turkey_cup_set_result',{p_fixture_id:Number(b.dataset.tcResult),p_home:Number(m[1]),p_away:Number(m[2])});await load();status('90 dakika sonucu kaydedildi.')}catch(e){status(e.message,true);b.disabled=false}
+}
+async function open(kind){
+ ensure();root.BizimSkorSimpleNavigation?.closeDrawer?.(doc);mode=kind==='ranking'?'ranking':'predictions';week=null;dirty=false;if(!dlg.open)dlg.showModal();canManage=false;try{canManage=await rpc('turkey_cup_can_manage',{})===true}catch(_){}await load()
+}
+doc.addEventListener('click',e=>{const b=e.target.closest('[data-tc-open]');if(b){e.preventDefault();open(b.dataset.tcOpen)}});
+function mount(){entries();let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;root.requestAnimationFrame(()=>{pending=false;entries()})}).observe(doc.body,{childList:true,subtree:true})}
+if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+setInterval(()=>{if(dlg?.open&&!dirty)load()},60000);
+root.BizimSkorTurkeyCup={points,open};
+})(typeof globalThis==='object'?globalThis:this);
