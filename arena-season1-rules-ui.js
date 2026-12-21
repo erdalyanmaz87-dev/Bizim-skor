@@ -4,7 +4,7 @@
   let timer=null,busy=false;
   const norm=v=>String(v||'').trim().toLocaleLowerCase('tr-TR');
   function token(){return root.localStorage?.getItem('bizimSkorFriendToken')||''}
-  function activeLeagueCode(doc=document){return doc.querySelector('.league-chip-active[data-league-code]')?.dataset?.leagueCode||''}
+  function activeLeagueCode(doc=document){return (doc.querySelector('.league-group-active[data-league-code]')||doc.querySelector('.league-chip-active[data-league-code]'))?.dataset?.leagueCode||''}
   function rowPlayerName(row){const player=row?.querySelector?.('.league-player');if(!player)return'';if(player.dataset?.playerName)return player.dataset.playerName;const clone=player.cloneNode(true);clone.querySelectorAll('.league-forced-relegation-note').forEach(x=>x.remove());return clone.textContent.replace(/^\s*Sen\s*•\s*/i,'').trim()}
   function ensureStyles(doc=document){if(doc.getElementById('arenaSeason1RulesStyles'))return;const s=doc.createElement('style');s.id='arenaSeason1RulesStyles';s.textContent='.league-forced-relegation{background:#fee2e2!important}.league-forced-relegation-note{display:block;margin-top:4px;color:#b91c1c;font-size:9px;line-height:1.35;font-weight:900}html[data-theme="dark"] .league-forced-relegation{background:#450a0a!important;color:#fee2e2!important}html[data-theme="dark"] .league-forced-relegation-note{color:#fca5a5!important}';doc.head.appendChild(s)}
   function correctRules(doc=document){doc.querySelectorAll('.league-rules').forEach(host=>{if(host.dataset.arenaSeason1Rules==='3')return;host.innerHTML=RULES_HTML;host.dataset.arenaSeason1Rules='3'})}
