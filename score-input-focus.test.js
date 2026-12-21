@@ -41,3 +41,20 @@ function fakeDocument(inputs){
     return inputs;
   }};
 }
+
+test('Türkiye Kupası içinde ev sahibi, deplasman ve sonraki açık maça geçer',()=>{
+  const focus=require('./score-input-focus.js');
+  const home=input('2'),away=input('1'),lockedHome=input('0'),lockedAway=input('0'),nextHome=input(''),nextAway=input('');
+  lockedHome.disabled=lockedAway.disabled=true;
+  const fields=[home,away,lockedHome,lockedAway,nextHome,nextAway];
+  const container={querySelectorAll(selector){assert.match(selector,/#tc-dialog \.tc-inputs input:not\(:disabled\)/);return fields}};
+  fields.forEach(field=>field.closest=selector=>{assert.match(selector,/#tc-dialog/);return container});
+  const doc={querySelectorAll(){throw Error('Kupa dışında odaklanmamalı')}};
+  assert.equal(focus.advance(home,doc),away);
+  assert.equal(focus.advance(away,doc),nextHome);
+  nextHome.value='12';
+  assert.equal(focus.advance(nextHome,doc),nextAway);
+  nextAway.value='0';
+  assert.equal(focus.advance(nextAway,doc),null);
+  assert.equal(focus.validScore('21'),false);
+});
