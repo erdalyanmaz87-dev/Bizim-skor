@@ -8,7 +8,18 @@ function points(ph,pa,rh,ra,opportunity=false){
  const k=Math.sign(ph-pa)===Math.sign(rh-ra)?1:0.5;
  return Math.round(60*0.85**s*0.94**f*k)*(opportunity?2:1);
 }
-if(typeof module==='object'&&module.exports){module.exports={points};return}
+function roundStatus(data,now=Date.now()){
+ const fixtures=data?.fixtures||[];
+ if(!fixtures.length||fixtures.every(f=>f.real_home!=null&&f.real_away!=null))return null;
+ const hasPrediction=f=>f.predicted_home!=null&&f.predicted_away!=null;
+ const saved=fixtures.filter(hasPrediction).length,complete=saved===fixtures.length;
+ const open=fixtures.filter(f=>!f.locked&&Date.parse(f.kickoff)>now);
+ const next=(complete?open:open.filter(f=>!hasPrediction(f)));
+ const deadlines=(next.length?next:open.length?open:fixtures).map(f=>Date.parse(f.kickoff)).filter(Number.isFinite);
+ const deadline=deadlines.length?new Date(Math.min(...deadlines)).toISOString():null;
+ return {week:Number(data.week),complete,deadline,saved,total:fixtures.length};
+}
+if(typeof module==='object'&&module.exports){module.exports={points,roundStatus};return}
 const doc=root.document;if(!doc)return;
 let dlg,state,week=null,mode='predictions',dirty=false,request=0,canManage=false;
 const token=()=>root.localStorage.getItem('bizimSkorFriendToken');
@@ -17,6 +28,27 @@ async function rpc(name,args){
  const t=token();if(!t)throw new Error('Türkiye Kupası için oyuncu hesabınla giriş yapmalısın.');
  const c=client();if(!c)throw new Error('Bağlantı hazırlanıyor. Biraz sonra tekrar dene.');
  const r=await c.rpc(name,{p_token:t,...args});if(r.error)throw Error(r.error.message);return r.data;
+}
+let statusCache=null,statusFlight=null,statusGeneration=0;
+function invalidateStatuses(){statusGeneration++;statusCache=null;statusFlight=null}
+async function getStatuses(){
+ const owner=token();if(!owner){invalidateStatuses();return []}
+ if(statusCache?.owner===owner&&Date.now()-statusCache.time<15000)return statusCache.rows;
+ if(statusFlight?.owner===owner)return statusFlight.promise;
+ const version=++statusGeneration;
+ const promise=(async()=>{
+  try{
+   const latest=await rpc('turkey_cup_state',{p_season:season,p_week:null});
+   if(version!==statusGeneration||token()!==owner)return [];
+   const previous=(latest.weeks||[]).filter(w=>Number(w)!==Number(latest.week));
+   const rest=await Promise.all(previous.map(w=>rpc('turkey_cup_state',{p_season:season,p_week:Number(w)}).catch(()=>null)));
+   if(version!==statusGeneration||token()!==owner)return [];
+   const rows=[latest,...rest].map(d=>roundStatus(d)).filter(Boolean);
+   statusCache={owner,time:Date.now(),rows};return rows;
+  }catch(e){return token()===owner&&statusCache?.owner===owner?statusCache.rows:[]}
+  finally{if(version===statusGeneration)statusFlight=null}
+ })();
+ statusFlight={owner,promise};return promise;
 }
 function addEntry(host,kind){
  if(!host||host.querySelector(':scope > [data-tc-open]'))return;
@@ -105,7 +137,7 @@ async function save(b){
   rows.push({fixture_id:Number(row.dataset.fixture),home_score:Number(h.value),away_score:Number(a.value),robot_applied:row.dataset.robot==='true'});
  }
  if(!rows.length){status('Önce en az bir maç tahmini gir.',true);return}
- b.disabled=true;status('Kaydediliyor…');try{const count=await rpc('turkey_cup_save_predictions',{p_season:season,p_week:week,p_predictions:rows});dirty=false;await load();status(count+' tahmin kaydedildi.')}
+ b.disabled=true;status('Kaydediliyor…');try{const count=await rpc('turkey_cup_save_predictions',{p_season:season,p_week:week,p_predictions:rows});dirty=false;invalidateStatuses();root.BizimSkorPredictionWeekCards?.refresh?.();await load();status(count+' tahmin kaydedildi.')}
  catch(e){status(e.message,true);b.disabled=false}
 }
 async function manualResult(b){
@@ -116,12 +148,14 @@ async function manualResult(b){
  if(!root.confirm('Doğrulanmış 90 dakika sonucu '+m[1]+'-'+m[2]+' olarak işlenecek. Onaylıyor musun?'))return;
  b.disabled=true;try{await rpc('turkey_cup_set_result',{p_fixture_id:Number(b.dataset.tcResult),p_home:Number(m[1]),p_away:Number(m[2])});await load();status('90 dakika sonucu kaydedildi.')}catch(e){status(e.message,true);b.disabled=false}
 }
-async function open(kind){
- ensure();root.BizimSkorSimpleNavigation?.closeDrawer?.(doc);mode=kind==='ranking'?'ranking':'predictions';week=null;dirty=false;if(!dlg.open)dlg.showModal();canManage=false;try{canManage=await rpc('turkey_cup_can_manage',{})===true}catch(_){}await load()
+async function open(kind,preferredWeek=null){
+ ensure();root.BizimSkorSimpleNavigation?.closeDrawer?.(doc);mode=kind==='ranking'?'ranking':'predictions';week=preferredWeek==null?null:Number(preferredWeek);dirty=false;if(!dlg.open)dlg.showModal();canManage=false;try{canManage=await rpc('turkey_cup_can_manage',{})===true}catch(_){}await load()
 }
 doc.addEventListener('click',e=>{const b=e.target.closest('[data-tc-open]');if(b){e.preventDefault();open(b.dataset.tcOpen)}});
 function mount(){entries();let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;root.requestAnimationFrame(()=>{pending=false;entries()})}).observe(doc.body,{childList:true,subtree:true})}
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 setInterval(()=>{if(dlg?.open&&!dirty)load()},60000);
-root.BizimSkorTurkeyCup={points,open};
+root.BizimSkorTurkeyCup={points,open,getStatuses};
+root.BizimSkorPredictionWeekCards?.refresh?.();
 })(typeof globalThis==='object'?globalThis:this);
+
