@@ -24,3 +24,12 @@ assert.strictEqual(loader.assetUrl('brand-assets.js'),`brand-assets.js?v=${loade
 assert.strictEqual(loader.assetUrl('country-flags-ui.js'),`country-flags-ui.js?v=${loader.ASSET_VERSION}`);
 assert.strictEqual(loader.assetUrl('ranking-table-alignment.css'),`ranking-table-alignment.css?v=${loader.ASSET_VERSION}`);
 console.log('ui-integration-loader ok');
+
+assert.strictEqual(loader.isSameScriptFile('turkey-cup-ui.js?v=20261221-status-v2','cup-ui.js'),false);
+assert.strictEqual(loader.isSameScriptFile('/cup-ui.js?v=old','cup-ui.js'),true);
+assert.strictEqual(loader.isSameScriptFile('https://bizimskor.com/cup-ui.js?x=1#y','cup-ui.js'),true);
+assert.strictEqual(loader.isSameScriptFile('cup-overview.js','cup-ui.js'),false);
+// A loaded Türkiye Kupası script must never suppress BizimSkor Kupası.
+const added=[];
+global.document={scripts:[{getAttribute:()=> 'turkey-cup-ui.js?v=20261221-status-v2'}],querySelector:()=>null,createElement:()=>({dataset:{}}),body:{appendChild(node){added.push(node);node.onload()}}};
+(async()=>{try{await loader.loadScript('cup-ui.js');assert.equal(added.length,1);assert.match(added[0].src,/^cup-ui\.js\?/);console.log('Both cup modules load independently')}finally{delete global.document}})().catch(e=>{console.error(e);process.exitCode=1});
