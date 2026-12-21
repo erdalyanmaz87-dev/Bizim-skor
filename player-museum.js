@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else{root.BizimSkorPlayerMuseum=api;api.mount();}})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LEAGUES={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig'};
+const LEAGUES={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig',bronze_a:'Arena 4. Lig A Grubu',bronze_b:'Arena 4. Lig B Grubu'};
 let previousProfileHtml='';
 function medal(rank){return +rank===1?'🥇':+rank===2?'🥈':+rank===3?'🥉':''}
 function cabinetMarkup(c={}){return `<section class="bs-museum-section"><h3>🏆 Kupa Dolabı</h3><div class="bs-museum-cabinet"><div><b>🥇 ${+c.gold||0}</b><span>Birincilik</span></div><div><b>🥈 ${+c.silver||0}</b><span>İkincilik</span></div><div><b>🥉 ${+c.bronze||0}</b><span>Üçüncülük</span></div><div><b>🏆 ${+c.arena_championships||0}</b><span>Arena Şampiyonluğu</span></div></div></section>`}

@@ -3,12 +3,12 @@
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.BizimSkorLeagues=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(root){
-  const LABELS={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig'};
-  const ICONS={champions:'👑',elite:'💎',gold:'🥇',silver:'🥈',bronze:'🥉'};
+  const LABELS={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig',bronze_a:'Arena 4. Lig A Grubu',bronze_b:'Arena 4. Lig B Grubu'};
+  const ICONS={champions:'👑',elite:'💎',gold:'🥇',silver:'🥈',bronze:'🥉',bronze_a:'🥉',bronze_b:'🥉'};
 
   function esc(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
   function label(code){return LABELS[code]||'Arena 4. Lig'}
-  function seasonText(summary={}){const number=Number(summary.period_no);if(!number)return '';const end=Date.parse(summary.ends_at);const date=Number.isFinite(end)?new Date(end-1).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}):'';return `${number}. Sezon${date?' • Bitiş: '+date:''}`}
+  function seasonText(summary={}){const number=Number(summary.period_no);if(!number)return '';if(number>=4)return `${number}. Sezon • ${5+(number-1)*4}–${8+(number-1)*4}. Haftalar`;const end=Date.parse(summary.ends_at);const date=Number.isFinite(end)?new Date(end-1).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}):'';return `${number}. Sezon${date?' • Bitiş: '+date:''}`}
   function renderArenaPending(){return '<div class="league-empty league-pending"><b>🏆 Arena dönemi hazırlanıyor.</b><br>Geçici başlangıç sıralaması henüz oluşturulamıyor.</div>'}
   function slot(size,rate){const n=Number(size)||0;return n>0?Math.max(1,Math.round(n*rate)):0}
   function movementTargets(code,counts={},lockedSlots=null){
@@ -20,6 +20,7 @@
     if(code==='elite')return{promotion:ce,relegation:eg};
     if(code==='gold')return{promotion:eg,relegation:gs};
     if(code==='silver')return{promotion:gs,relegation:sb};
+    if(code==='bronze_a'||code==='bronze_b')return{promotion:1,relegation:0,group:true};
     return{promotion:sb,relegation:0};
   }
 
@@ -37,6 +38,7 @@
     if(status==='promotion')statusText='⬆ Yükselme hattındasın';
     else if(status==='relegation')statusText='⬇ Düşme hattındasın';
     else if(status==='championship')statusText='🏆 Liderlik koltuğundasın';
+    if(!size&&Number(summary.period_no)>=4)return `<button type="button" class="league-summary league-summary-button" data-league-open="1"><span class="league-summary-title">Arena ${Number(summary.period_no)}. Sezon</span><span class="league-summary-status">Son 3 Süper Lig haftasında tahmin yapmadığın için bu sezon kadroda değilsin.</span><span class="league-summary-action">Ligleri Gör</span></button>`;
     if(!summary.is_eligible){const needed=Math.max(1,Number(summary.rounds_needed)||Math.max(1,2-(Number(summary.valid_round_count)||0)));statusText=summary.final_super_round_started?eligibilityNote(summary.valid_round_count,true):'Sezon devam ediyor'}
     return `<button type="button" class="league-summary league-summary-button${summary.is_eligible?'':' league-summary-pending'}" data-league-open="1"><span class="league-summary-title">${ICONS[code]||'🥉'} ${esc(label(code))}</span><strong class="league-summary-rank">${rank||'—'} / ${size||'—'}</strong><span class="league-summary-performance">Ort. Arena Puanı ${esc(perf)}</span><span class="league-summary-participation">Katılım ${participation} / 2</span><span class="league-summary-status" data-arena-final-round="${!!summary.final_super_round_started}">${esc(statusText)}</span><span class="league-summary-action">Arena'ya Gir ›</span></button>`;
   }
@@ -77,12 +79,12 @@
   function renderLeagueTable(rows=[],summary={}){
     const code=summary.league_code||rows[0]?.league_code||'bronze';
     if(!rows.length)return `<div class="league-empty">Bu ligde henüz sıralamaya giren oyuncu yok.</div>`;
-    const size=rows.length,targets={...(summary.movement_targets||{promotion:0}),relegation:code==='bronze'?0:Math.min(3,size),rankBasedRelegation:true,preview:!summary.final_super_round_started&&!rows.some(row=>Number(row.valid_round_count)>=2)},info=movementText(targets);targets.promotionBoundary=Math.max(0,...rows.filter(row=>zoneFor(row,size,targets)==='promotion').map(row=>Number(row.league_rank)||0));
+    const size=rows.length,targets={...(summary.movement_targets||{promotion:0}),relegation:code.startsWith('bronze')?0:Math.min(3,size),rankBasedRelegation:true,preview:!summary.final_super_round_started&&!rows.some(row=>Number(row.valid_round_count)>=2)},info=targets.group?'⬆ Grup lideri yükselir • İki grubun en iyi uygun ikincisi de yükselir':movementText(targets);targets.promotionBoundary=Math.max(0,...rows.filter(row=>zoneFor(row,size,targets)==='promotion').map(row=>Number(row.league_rank)||0));
     return `<div class="league-table-wrap" data-arena-rank-relegation="1">${info?`<div class="league-movement-info">${esc(info)}</div>`:''}<div class="league-table-head"><span>#</span><span>Oyuncu</span><span>Perf.</span><span>Tur</span></div>${rows.map(row=>`<div class="${rowClass(row,size,targets)}" data-arena-zone="${zoneFor(row,size,targets)}"><span class="league-rank">${esc(row.league_rank)}</span><span class="league-player" data-player-name="${esc(row.player_name)}">${row.is_me?'<b>Sen • </b>':''}${esc(row.player_name)}</span><span class="league-performance">${esc(row.performance_score??'—')}</span><span class="league-rounds">${esc(row.valid_round_count??0)}</span></div>`).join('')}<div class="league-table-foot">${ICONS[code]||'🥉'} ${esc(label(code))}</div></div>`;
   }
 
-  function renderLeagueRules(){return `<div class="league-rules"><h3>ⓘ Lig Kuralları</h3><p>Bir Arena dönemi <b>4 Süper Lig haftası</b> sürer: 5, 6, 7 ve 8. hafta.</p><p>Bu tarihler arasında oynanan Uluslar Ligi ve Şampiyonlar Ligi puanları da ortalama Arena puanına eklenir; ancak tur sayısını artırmaz.</p><p>Yükselme veya ligde kalma hakkı için dönem içinde <b>en az 2 haftaya</b> eksiksiz Süper Lig tahminiyle katılmak gerekir.</p><p>2 hafta şartını tamamlamayan oyuncu dönem sonunda <b>bir alt lige düşer</b>. Arena 4. Lig oyuncusu Arena 4. Lig’de kalır.</p><p>Yeni oyuncular Arena 4. Lig’den başlar.</p><p>Yükselme ve düşme kontenjanları dönem başında belirlenir ve dönem boyunca değişmez.</p><p>Katılmadığın hafta ortalamaya 0 yazmaz; minimum 2 hafta şartı ayrıca uygulanır.</p></div>`}
-  function renderOtherLeagueChips(counts={},currentLeague){return `<div class="league-other"><div class="league-other-title">Diğer Ligler</div><div class="league-chips">${Object.keys(LABELS).map(code=>`<button type="button" class="league-chip${code===currentLeague?' league-chip-active':''}" data-league-code="${code}">${ICONS[code]} <span>${esc(LABELS[code])}</span><small>${Number(counts[code])||0}</small></button>`).join('')}</div></div>`}
+  function renderLeagueRules(){return `<div class="league-rules"><h3>ⓘ Lig Kuralları</h3><p>Bir Arena dönemi <b>4 Süper Lig haftası</b> sürer: 5, 6, 7 ve 8. hafta.</p><p>Bu tarihler arasında oynanan Uluslar Ligi ve Şampiyonlar Ligi puanları da ortalama Arena puanına eklenir; ancak tur sayısını artırmaz.</p><p>Yükselme veya ligde kalma hakkı için dönem içinde <b>en az 2 haftaya</b> eksiksiz Süper Lig tahminiyle katılmak gerekir.</p><p>2 hafta şartını tamamlamayan oyuncu dönem sonunda <b>bir alt lige düşer</b>. Arena 4. Lig oyuncusu Arena 4. Lig’de kalır.</p><p>Son 3 Süper Lig haftasında tahmin yapmayanlar yeni sezona alınmaz. İlk dört lig 13 kişidir. Arena 4. Lig iki gruptur; grup liderleri ve en iyi uygun grup ikincisi yükselir. Yeni oyuncular Arena 4. Lig’den başlar.</p><p>Yükselme ve düşme kontenjanları dönem başında belirlenir ve dönem boyunca değişmez.</p><p>Katılmadığın hafta ortalamaya 0 yazmaz; minimum 2 hafta şartı ayrıca uygulanır.</p></div>`}
+  function renderOtherLeagueChips(counts={},currentLeague){return `<div class="league-other"><div class="league-other-title">Diğer Ligler</div><div class="league-chips">${Object.keys(LABELS).filter(code=>code==='bronze'?!(counts.bronze_a||counts.bronze_b):!code.startsWith('bronze_')||counts.bronze_a||counts.bronze_b).map(code=>`<button type="button" class="league-chip${code===currentLeague?' league-chip-active':''}" data-league-code="${code}">${ICONS[code]} <span>${esc(LABELS[code])}</span><small>${Number(counts[code])||0}</small></button>`).join('')}</div></div>`}
   function renderLeagueShell(summary={},rows=[],counts={}){
     const code=summary.league_code||'bronze',ownCode=summary.own_league_code||code,showEligibilityNote=!summary.is_eligible&&code===ownCode&&summary.final_super_round_started;
     const targets=movementTargets(code,counts,summary.locked_promotion_slots||null);
@@ -105,7 +107,7 @@
     if(!summary){
       const previewResult=await sb.rpc('get_league_initial_preview',{p_token:token});if(previewResult.error)throw previewResult.error;
       const preview=previewResult.data||[];if(!preview.length){if(detailHost)detailHost.innerHTML=renderArenaPending();return true}
-      const counts={champions:0,elite:0,gold:0,silver:0,bronze:0};preview.forEach(row=>{if(Object.hasOwn(counts,row.league_code))counts[row.league_code]+=1});
+      const counts={champions:0,elite:0,gold:0,silver:0,bronze:0,bronze_a:0,bronze_b:0};preview.forEach(row=>{if(Object.hasOwn(counts,row.league_code))counts[row.league_code]+=1});
       const me=preview.find(row=>row.is_me)||preview[0],ownCode=me.league_code||'bronze';
       if(summaryHost)summaryHost.innerHTML=renderPreviewSummary({...me,rank_in_league:me.league_rank,league_size:counts[ownCode]});if(!detailHost)return true;
       function loadPreviewLeague(code){const target=code||ownCode;detailHost.innerHTML=renderPreviewShell(target,preview.filter(row=>row.league_code===target),counts);detailHost.querySelectorAll?.('[data-league-code]').forEach(btn=>btn.addEventListener('click',()=>loadPreviewLeague(btn.dataset.leagueCode)))}
@@ -113,7 +115,7 @@
     }
     try{const final=arenaFinalRound(typeof allFixtures!=='undefined'?allFixtures:[],summary.starts_at);summary.final_super_round_started=!!final?.started;summary.last_super_week=final?.week}catch(_){}
     const seasonNode=root.document?.querySelector?.('#homeArenaSpotlight .home-arena-heading>span');if(seasonNode)seasonNode.textContent=seasonText(summary);
-    const counts={champions:0,elite:0,gold:0,silver:0,bronze:0};(countResult.data||[]).forEach(row=>{if(Object.hasOwn(counts,row.league_code))counts[row.league_code]=Number(row.player_count)||0});
+    const counts={champions:0,elite:0,gold:0,silver:0,bronze:0,bronze_a:0,bronze_b:0};(countResult.data||[]).forEach(row=>{if(Object.hasOwn(counts,row.league_code))counts[row.league_code]=Number(row.player_count)||0});
     if(summaryHost)summaryHost.innerHTML=renderLeagueSummary(summary);if(!detailHost)return true;
     async function loadLeague(code){const ownLeague=summary.league_code||'bronze',target=code||ownLeague;const tableResult=await sb.rpc('get_league_table',{p_token:token,p_league_code:target});if(tableResult.error)throw tableResult.error;const rows=tableResult.data||[];detailHost.innerHTML=renderLeagueShell({...summary,league_code:target,own_league_code:ownLeague},rows,counts);detailHost.querySelector('[data-league-rules]')?.addEventListener('click',()=>{const host=detailHost.querySelector('.league-rules-host');if(host)host.hidden=!host.hidden});detailHost.querySelectorAll('[data-league-code]').forEach(btn=>btn.addEventListener('click',()=>loadLeague(btn.dataset.leagueCode)));
       const doc=detailHost.ownerDocument||globalThis.document;

@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else{root.BizimSkorPlayerProfile=api;api.mount();}})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 const BOARD_IDS=new Set(['weeklyRankingBoard','sezuBoard','generalBoard','championsRankingBoard','championsWeeklyRankingBoard','nationsRankingBoard','nationsWeeklyRankingBoard','friendLeagueRanking']);
-const ARENA_LABELS={bronze:'Arena 4. Lig',silver:'Arena 3. Lig',gold:'Arena 2. Lig',elite:'Arena 1. Lig',champions:'Arena Süper Lig'};
+const ARENA_LABELS={bronze:'Arena 4. Lig',bronze_a:'Arena 4. Lig A Grubu',bronze_b:'Arena 4. Lig B Grubu',silver:'Arena 3. Lig',gold:'Arena 2. Lig',elite:'Arena 1. Lig',champions:'Arena Süper Lig'};
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function matchSymbol(row,competition='super_lig'){
  const scoring=typeof module==='object'&&module.exports?require('./scoring-version-utils.js'):root.BizimSkorScoring;

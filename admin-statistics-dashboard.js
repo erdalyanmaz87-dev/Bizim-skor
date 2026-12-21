@@ -26,7 +26,7 @@
     elite: 'Arena 1. Lig',
     gold: 'Arena 2. Lig',
     silver: 'Arena 3. Lig',
-    bronze: 'Arena 4. Lig',
+    bronze: 'Arena 4. Lig', bronze_a: 'Arena 4. Lig A Grubu', bronze_b: 'Arena 4. Lig B Grubu',
   };
   let latestData = {};
   function token() {

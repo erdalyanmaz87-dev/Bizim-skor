@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else{root.BizimSkorArenaPlayerCard=api;api.mount();}})(typeof globalThis!=='undefined'?globalThis:this,function(root){
-const LABELS={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig'};
-const ICONS={champions:'👑',elite:'💎',gold:'🥇',silver:'🥈',bronze:'🥉'};
+const LABELS={champions:'Arena Süper Lig',elite:'Arena 1. Lig',gold:'Arena 2. Lig',silver:'Arena 3. Lig',bronze:'Arena 4. Lig',bronze_a:'Arena 4. Lig A Grubu',bronze_b:'Arena 4. Lig B Grubu'};
+const ICONS={champions:'👑',elite:'💎',gold:'🥇',silver:'🥈',bronze:'🥉',bronze_a:'🥉',bronze_b:'🥉'};
 function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
 function fmt(v){return v==null||v===''?'—':Number(v).toFixed(2)}
 function leagueLabel(code){return LABELS[code]||'Arena 4. Lig'}
