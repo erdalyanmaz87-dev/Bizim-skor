@@ -81,7 +81,7 @@
     const stale=fixture.competition!=='turkey_cup'&&isStale(liveState.fetched_at,now);
     const shownElapsed=liveState.elapsed==null?null:projectAdminElapsed({elapsed:liveState.elapsed,savedAt:liveState.fetched_at,now});
     const label=isTerminalStatus(status)?'MS':isLiveStatus(status)?`🔴 CANLI${shownElapsed!=null?` • ${esc(shownElapsed)}’`:''}`:esc(status);
-    return `<div class="live-match${stale?' live-stale':''}" data-live-key="${esc(fixture.competition||'super_lig')}:${esc(fixture.id)}"><div class="live-status">${fixture.competition==='turkey_cup'?'Türkiye Kupası • ':''}${label}</div><div class="live-score-row"><b>${esc(fixture.home_team)}</b><strong>${esc(liveState.home_score)} - ${esc(liveState.away_score)}</strong><b>${esc(fixture.away_team)}</b></div>${renderPredictorSummary(fixture,liveState)}${stale?'<div class="small">Canlı veri geçici olarak güncellenemiyor.</div>':''}</div>`;
+    return `<div class="live-match${stale?' live-stale':''}" data-live-key="${esc(fixture.competition||'super_lig')}:${esc(fixture.id)}"><div class="live-status">${label}</div><div class="live-score-row"><b>${esc(fixture.home_team)}</b><strong>${esc(liveState.home_score)} - ${esc(liveState.away_score)}</strong><b>${esc(fixture.away_team)}</b></div>${renderPredictorSummary(fixture,liveState)}${stale?'<div class="small">Canlı veri geçici olarak güncellenemiyor.</div>':''}</div>`;
   }
 
   function isAdminName(name){return new Set(['erdal','ipek']).has(String(name||'').trim().toLocaleLowerCase('tr-TR'))}
