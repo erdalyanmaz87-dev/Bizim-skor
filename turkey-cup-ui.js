@@ -19,7 +19,10 @@ function roundStatus(data,now=Date.now()){
  const deadline=deadlines.length?new Date(Math.min(...deadlines)).toISOString():null;
  return {week:Number(data.week),complete,deadline,saved,total:fixtures.length};
 }
-if(typeof module==='object'&&module.exports){module.exports={points,roundStatus};return}
+function roundHasLive(data,now=Date.now()){
+ return (data?.fixtures||[]).some(f=>f.real_home==null&&f.real_away==null&&Date.parse(f.kickoff)<=now&&['1H','HT','2H'].includes(f.live_status)&&Number.isInteger(f.live_home)&&Number.isInteger(f.live_away)&&f.live_home>=0&&f.live_home<=20&&f.live_away>=0&&f.live_away<=20);
+}
+if(typeof module==='object'&&module.exports){module.exports={points,roundStatus,roundHasLive};return}
 const doc=root.document;if(!doc)return;
 let dlg,state,week=null,mode='predictions',dirty=false,request=0,canManage=false,saving=false;
 const hasPrediction=f=>f.predicted_home!=null&&f.predicted_away!=null;
@@ -112,7 +115,8 @@ function render(){
  dlg.querySelector('#tc-round').innerHTML=mode==='ranking'?'':'<label for="tc-week">Tur seçimi </label><select id="tc-week">'+(state.weeks||[]).map(w=>'<option value="'+Number(w)+'"'+(Number(w)===Number(week)?' selected':'')+'>'+Number(w)+'. Tur</option>').join('')+'</select>';
  if(mode!=='predictions'){
   const rows=mode==='round'?state.round_ranking:state.ranking;
-  body.innerHTML='<p class="tc-notice">Türkiye Kupası puanları yalnızca bu yarışmanın sıralamalarına yansır.</p><h3>'+ (mode==='round'?week+'. Tur':'Sezon Genel')+' Sıralaması</h3>'+(rows?.length?'<table><thead><tr><th>Sıra</th><th>Oyuncu</th><th>Tam</th><th>Puan</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.player_name===state.player_name?' class="tc-me"':'')+'><td>'+Number(r.rank)+'</td><td>'+esc(r.player_name)+'</td><td>'+Number(r.exact)+'</td><td><b>'+Number(r.points)+'</b></td></tr>').join('')+'</tbody></table>':'<p>Henüz tahmin girilmedi.</p>');return;
+  const notice=mode==='round'?(roundHasLive(state)?'🔴 Canlı: Puanlar geçici olup girilen canlı skorlara göre güncellenir.':'Canlı skorlar girildikçe tur puanları güncellenir.'):'Yalnızca kesinleşen 90 dakika sonuçları genel sıralamaya yansır.';
+  body.innerHTML='<p class="tc-notice">'+notice+'</p><h3>'+ (mode==='round'?week+'. Tur':'Sezon Genel')+' Sıralaması</h3>'+(rows?.length?'<table><thead><tr><th>Sıra</th><th>Oyuncu</th><th>Tam</th><th>Puan</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.player_name===state.player_name?' class="tc-me"':'')+'><td>'+Number(r.rank)+'</td><td>'+esc(r.player_name)+'</td><td>'+Number(r.exact)+'</td><td><b>'+Number(r.points)+'</b></td></tr>').join('')+'</tbody></table>':'<p>Henüz tahmin girilmedi.</p>');return;
  }
  let previous='';body.innerHTML='<details class="tc-notice"><summary>BizimSkor 60 • Dinamik Puanlama</summary><p>Tam skor 60 puan. Her gol sapmasında kalan puan %15, her gol farkı sapmasında %6 azalır. Maç sonucu yanlışsa kalan puan yarıya iner. En yakın tam sayıya yuvarlanır. Fırsat maçında iki katı; eksi puan yok. Esas skor 90 dakikadır.</p></details><p>SkorBot kalan öneri hakkı: <b id="tc-bot-left">'+Number(state.bot_remaining)+'</b></p>'+state.fixtures.map(f=>{
  const date=dateText(f),heading=date===previous?'':'<h3 class="tc-date">'+esc(date)+'</h3>';previous=date;
@@ -122,10 +126,11 @@ function render(){
  return heading+'<article class="tc-match" data-fixture="'+Number(f.id)+'" data-robot="'+Boolean(f.robot_applied)+'" data-saved="'+saved+'"><div class="tc-match-top"><span>'+esc(timeText(f))+' · '+esc(scoreText(f))+'</span>'+(f.opportunity?'<span class="tc-opportunity">★ Fırsat ×2</span>':'')+'</div><div class="tc-teams"><span>'+esc(f.home_team)+'</span>'+inputs+'<span>'+esc(f.away_team)+'</span></div>'+('<div class="tc-actions">'+(saved?'<span class="tc-saved-label">✓ Kaydedildi</span>':'')+(!locked?((saved?'<button class="tc-edit" type="button" data-tc-edit="'+Number(f.id)+'">✏️ Düzenle</button>':'')+'<button class="tc-bot" type="button" data-tc-bot="'+Number(f.id)+'"'+(saved?' hidden':'')+'>🤖 SkorBot önerisi</button>'):'')+'</div>')+(canManage&&Date.now()>=Date.parse(f.kickoff)+90*60000?'<button class="tc-bot" type="button" data-tc-result="'+Number(f.id)+'">Yönetici: 90 dk sonucu</button>':'')+'</article>'
  }).join('')+(state.fixtures.some(f=>!fixtureLocked(f))?'<button type="button" id="tc-save" class="tc-save"'+(state.fixtures.some(f=>!fixtureLocked(f)&&!hasPrediction(f))?'':' hidden')+'>Tahminlerimi Kaydet</button>':'');
 }
-async function load(){
- const sequence=++request;status('');modeButtons();dlg.querySelector('#tc-content').textContent='Yükleniyor…';
- try{const data=await rpc('turkey_cup_state',{p_season:season,p_week:week});if(sequence!==request||!dlg.open)return false;state=data;week=state.week;render();return true}
- catch(e){if(sequence===request&&dlg.open){dlg.querySelector('#tc-content').textContent='';status(e.message,true)}return false}
+async function load(silent=false){
+ const sequence=++request;status('');modeButtons();if(!silent)dlg.querySelector('#tc-content').textContent='Yükleniyor…';
+ try{const data=await rpc('turkey_cup_state',{p_season:season,p_week:week});if(sequence!==request||!dlg.open)return false;
+ const changed=JSON.stringify(state)!==JSON.stringify(data);state=data;week=state.week;if(!silent||changed)render();return true}
+ catch(e){if(sequence===request&&dlg.open){if(!silent)dlg.querySelector('#tc-content').textContent='';status(silent?'Güncellenemedi; son alınan sıralama gösteriliyor.':e.message,true)}return false}
 }
 function edit(b){
  const fixture=state?.fixtures.find(f=>Number(f.id)===Number(b.dataset.tcEdit));if(!fixture||fixtureLocked(fixture)){status('Bu maçın tahmin süresi doldu.',true);return}
@@ -169,7 +174,8 @@ async function open(kind,preferredWeek=null){
 doc.addEventListener('click',e=>{const b=e.target.closest('[data-tc-open]');if(b){e.preventDefault();open(b.dataset.tcOpen)}});
 function mount(){entries();let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;root.requestAnimationFrame(()=>{pending=false;entries()})}).observe(doc.body,{childList:true,subtree:true})}
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
-setInterval(()=>{if(dlg?.open&&!dirty&&!saving)load()},60000);
+let refreshTick=0;
+setInterval(()=>{refreshTick++;if(dlg?.open&&!dirty&&!saving&&doc.visibilityState!=='hidden'){if(mode!=='predictions'&&state)load(true);else if(refreshTick%2===0)load()}},30000);
 root.BizimSkorTurkeyCup={points,open,getStatuses};
 root.BizimSkorPredictionWeekCards?.refresh?.();
 })(typeof globalThis==='object'?globalThis:this);
