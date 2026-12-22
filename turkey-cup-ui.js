@@ -84,7 +84,7 @@ function ensure(){
  @media(max-width:400px){#tc-dialog .tc-teams{font-size:12px}#tc-dialog .tc-body{padding:10px}#tc-dialog .tc-tabs button{font-size:11px}}
  `;doc.head.appendChild(style);
  dlg=doc.createElement('dialog');dlg.id='tc-dialog';dlg.setAttribute('aria-labelledby','tc-title');
- dlg.innerHTML='<header><div><small>2026/2027 • PİLOT YARIŞMA</small><h2 id="tc-title">Türkiye Kupası</h2></div><button type="button" data-tc-close aria-label="Kapat">×</button></header><div class="tc-body"><div class="tc-tabs" role="tablist"><button type="button" data-tc-mode="predictions">Tahminler</button><button type="button" data-tc-mode="round">Tur Sıralaması</button><button type="button" data-tc-mode="ranking">Genel Sıralama</button></div><div id="tc-round"></div><div id="tc-content"></div><div class="tc-status" role="status" aria-live="polite"></div></div>';
+ dlg.innerHTML='<header><div><small>2026/2027 • YENİ PUAN SİSTEMİYLE</small><h2 id="tc-title">Türkiye Kupası</h2></div><button type="button" data-tc-close aria-label="Kapat">×</button></header><div class="tc-body"><div class="tc-tabs" role="tablist"><button type="button" data-tc-mode="predictions">Tahminler</button><button type="button" data-tc-mode="round">Tur Sıralaması</button><button type="button" data-tc-mode="ranking">Genel Sıralama</button></div><div id="tc-round"></div><div id="tc-content"></div><div class="tc-status" role="status" aria-live="polite"></div></div>';
  doc.body.appendChild(dlg);
  dlg.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
