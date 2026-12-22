@@ -1,7 +1,7 @@
 import {matchSoccersFixtures,normalizeSoccersFixture,normalizeTurkeyCupFixture,needsPreflight,nextMatchdayEnd} from './soccersapi.mjs';
 import {LIVE_SCORE_POLL_INTERVAL_MINUTES} from './core.mjs';
 
-const COMPETITIONS=[['super_lig','fixtures','results'],['champions_league','champions_league_fixtures','champions_league_results'],['nations_league','nations_league_fixtures','nations_league_results'],['turkey_cup','turkey_cup_fixtures','turkey_cup_results']];
+const COMPETITIONS=[['super_lig','fixtures','results'],['champions_league','champions_league_fixtures','champions_league_results'],['nations_league','nations_league_fixtures','nations_league_results']];
 export async function syncSoccersApi(sb:any,token:string,body:any,options:{autoFinalize:boolean,now?:Date}){
  const preview=body?.preview===true,now=options.now||new Date();
  const gateResponse=await sb.rpc('get_soccersapi_poll_gate');

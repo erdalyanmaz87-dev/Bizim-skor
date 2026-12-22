@@ -78,10 +78,10 @@
   function renderLiveMatchMarkup(fixture,liveState,now=new Date()){
     if(!liveState)return '';
     const status=String(liveState.status||'').toUpperCase();
-    const stale=isStale(liveState.fetched_at,now);
+    const stale=fixture.competition!=='turkey_cup'&&isStale(liveState.fetched_at,now);
     const shownElapsed=liveState.elapsed==null?null:projectAdminElapsed({elapsed:liveState.elapsed,savedAt:liveState.fetched_at,now});
     const label=isTerminalStatus(status)?'MS':isLiveStatus(status)?`🔴 CANLI${shownElapsed!=null?` • ${esc(shownElapsed)}’`:''}`:esc(status);
-    return `<div class="live-match${stale?' live-stale':''}" data-live-key="${esc(fixture.competition||'super_lig')}:${esc(fixture.id)}"><div class="live-status">${label}</div><div class="live-score-row"><b>${esc(fixture.home_team)}</b><strong>${esc(liveState.home_score)} - ${esc(liveState.away_score)}</strong><b>${esc(fixture.away_team)}</b></div>${renderPredictorSummary(fixture,liveState)}${stale?'<div class="small">Canlı veri geçici olarak güncellenemiyor.</div>':''}</div>`;
+    return `<div class="live-match${stale?' live-stale':''}" data-live-key="${esc(fixture.competition||'super_lig')}:${esc(fixture.id)}"><div class="live-status">${fixture.competition==='turkey_cup'?'Türkiye Kupası • ':''}${label}</div><div class="live-score-row"><b>${esc(fixture.home_team)}</b><strong>${esc(liveState.home_score)} - ${esc(liveState.away_score)}</strong><b>${esc(fixture.away_team)}</b></div>${renderPredictorSummary(fixture,liveState)}${stale?'<div class="small">Canlı veri geçici olarak güncellenemiyor.</div>':''}</div>`;
   }
 
   function isAdminName(name){return new Set(['erdal','ipek']).has(String(name||'').trim().toLocaleLowerCase('tr-TR'))}
@@ -93,7 +93,7 @@
     if(!integer(elapsed)||elapsed<0||elapsed>130)return{ok:false,message:'Dakika 0 ile 130 arasında olmalıdır.'};
     return{ok:true,fixtureId,homeScore,awayScore,elapsed};
   }
-  function competitionLabel(competition){const key=String(competition||'');if(key==='champions_league'||key==='champions')return'Şampiyonlar Ligi';if(key==='nations_league'||key==='nations')return'Uluslar Ligi';return'Süper Lig'}
+  function competitionLabel(competition){const key=String(competition||'');if(key==='turkey_cup')return'Türkiye Kupası';if(key==='champions_league'||key==='champions')return'Şampiyonlar Ligi';if(key==='nations_league'||key==='nations')return'Uluslar Ligi';return'Süper Lig'}
   function rowKey(row){return `${row?.competition||'super_lig'}:${row?.fixture_id}`}
   function createAdminDraftMap(rows=[]){
     return new Map((Array.isArray(rows)?rows:[]).map(r=>[rowKey(r),{

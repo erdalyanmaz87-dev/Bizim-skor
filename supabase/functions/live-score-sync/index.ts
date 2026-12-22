@@ -141,7 +141,7 @@ Deno.serve(async(req:Request)=>{
     const providerResponse=await fetch(API_URL,{headers:{'x-apisports-key':apiKey}});
     if(!providerResponse.ok)throw new Error(`provider_${providerResponse.status}`);
     const payload=await providerResponse.json();
-    const linksResult=await sb.from('live_fixture_links').select('competition,fixture_id,provider_fixture_id').eq('enabled',true);
+    const linksResult=await sb.from('live_fixture_links').select('competition,fixture_id,provider_fixture_id').eq('enabled',true).neq('competition','turkey_cup');
     if(linksResult.error)throw linksResult.error;
     const links=new Map((linksResult.data||[]).map((row:any)=>[Number(row.provider_fixture_id),row]));
     const internalLinkKeys=new Set((linksResult.data||[]).map((row:any)=>`${row.competition}:${row.fixture_id}`));
