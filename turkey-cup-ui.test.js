@@ -15,3 +15,15 @@ test('round live indicator requires a started match with valid provisional score
  assert.equal(has({...base,real_home:1,real_away:0}),false);
  assert.equal(has({...base,kickoff:'2026-12-22T13:00:00Z'}),false);
 });
+
+test('cup ranking player links escape names and show details scoped to the view',()=>{
+ const {playerLink,playerDetailMarkup}=require('./turkey-cup-ui.js');
+ assert.match(playerLink('A < B'),/data-tc-player="A &lt; B"/);
+ const row={home_team:'Ev <',away_team:'Konuk',week:5,predicted_home:2,predicted_away:1,score_home:0,score_away:0,status:'live',points:24,opportunity:true};
+ const data={player_name:'A',week:5,ranking:{rank:3,points:24,exact:0},matches:[row]};
+ const markup=playerDetailMarkup(data);
+ assert.match(markup,/2–1/);assert.match(markup,/0–0/);assert.match(markup,/Geçici \+24 puan/);assert.match(markup,/Ev &lt;/);
+ const general=playerDetailMarkup({...data,week:null,ranking:{rank:1,points:0,exact:0}});
+ assert.match(general,/Canlı maç puanları genel toplama dahil değildir/);assert.match(general,/5\. Tur/);
+ assert.match(playerDetailMarkup({...data,matches:[]}),/Henüz başlayan maç bulunmuyor/);
+});
